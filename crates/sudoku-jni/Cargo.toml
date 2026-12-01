@@ -1,0 +1,14 @@
+[package]
+name = "sudoku-jni"
+version.workspace = true
+edition.workspace = true
+description = "Android JNI FFI bridge exposing sudoku-core as libsudoku_core.so."
+
+[lib]
+name = "sudoku_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+engine_core = { package = "sudoku-core", path = "../sudoku-core" }
+jni = { workspace = true }
+serde_json = { workspace = true }

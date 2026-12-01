@@ -1,0 +1,232 @@
+<resources>
+    <string name="app_name">01 Sudoku</string>
+
+    <!-- Difficulty Levels -->
+    <string name="diff_enlightenment">Starter</string>
+    <string name="diff_enlightenment_sub">Single candidate · Easy start</string>
+    <string name="diff_beginner">Easy</string>
+    <string name="diff_beginner_sub">Row, column &amp; box elimination</string>
+    <string name="diff_intermediate">Medium</string>
+    <string name="diff_intermediate_sub">Pointing · Naked pairs</string>
+    <string name="diff_expert">Hard</string>
+    <string name="diff_expert_sub">Hidden pairs · X-Wing</string>
+    <string name="diff_master">Master</string>
+    <string name="diff_master_sub">XY-Wing</string>
+
+    <!-- Theme Modes -->
+    <string name="theme_light">Classic Light</string>
+    <string name="theme_paper">Warm Paper</string>
+    <string name="theme_dark">Deep Night</string>
+
+    <!-- Input Modes -->
+    <string name="input_cell_first">Cell First</string>
+    <string name="input_digit_first">Digit First</string>
+
+    <!-- Highlight Assist Modes -->
+    <string name="highlight_three_color">3-Color</string>
+    <string name="highlight_gray_block">Gray Mask</string>
+    <string name="highlight_mixed">Mixed</string>
+    <string name="highlight_off">Off</string>
+
+    <!-- Languages -->
+    <string name="lang_system">System</string>
+    <string name="lang_zh">简体中文</string>
+    <string name="lang_en">English</string>
+    <string name="lang_ja">日本語</string>
+
+    <!-- Game Modes -->
+    <string name="mode_practice">Practice</string>
+    <string name="mode_practice_desc">Unlimited mistakes</string>
+    <string name="mode_challenge">Challenge</string>
+    <string name="mode_challenge_desc">Max 3 mistakes</string>
+
+    <!-- Top Bar & Badges -->
+    <string name="title_size_diff">%1$d×%1$d · %2$s</string>
+    <string name="badge_jigsaw">Jigsaw</string>
+    <string name="badge_challenge">Challenge</string>
+    <string name="badge_daily">Daily</string>
+    <string name="status_timer_mistakes">Time %1$s  ·  Mistakes %2$d</string>
+    <string name="status_timer_mistakes_limit">Time %1$s  ·  Mistakes %2$d/%3$d</string>
+    <string name="status_paused_suffix">  ·  Paused</string>
+    <string name="cd_pause_resume">Pause or resume</string>
+    <string name="cd_stats">Statistics</string>
+    <string name="cd_daily_calendar">Daily challenge calendar</string>
+    <string name="cd_settings">Settings</string>
+    <string name="cd_new_game">New game</string>
+    <string name="cd_prev_month">Previous month</string>
+    <string name="cd_next_month">Next month</string>
+    <string name="paused_tap_resume_hint">  ·  Tap anywhere to resume</string>
+
+    <!-- Quick Control Strip -->
+    <string name="assist_chip_label">Assist: %1$s</string>
+    <string name="input_chip_label">Input: %1$s</string>
+
+    <!-- Loading -->
+    <string name="loading_puzzle">Generating unique-solution Sudoku…</string>
+
+    <!-- Action Toolbar -->
+    <string name="action_undo">Undo</string>
+    <string name="action_redo">Redo</string>
+    <string name="action_erase">Erase</string>
+    <string name="action_notes">Notes</string>
+    <string name="action_auto_notes">Auto</string>
+    <string name="action_teach">Hint</string>
+
+    <!-- NumberPad -->
+    <string name="digit_locked_hint">Locked %1$d: tap empty cells to fill</string>
+    <string name="digit_first_hint">Digit-First: select a digit above, then tap cells</string>
+
+    <!-- Teaching Overlay Card -->
+    <string name="cd_close_teaching">Close hint</string>
+    <string name="legend_target_cell">Target</string>
+    <string name="legend_cause_cells">Evidence</string>
+    <string name="teach_got_it">Got it, I\'ll fill</string>
+    <string name="teach_apply_elim">Apply eliminations</string>
+    <string name="teach_apply_fix">Fix cell</string>
+    <string name="teach_apply_step">Apply step</string>
+    <string name="teach_scope_box">Box</string>
+    <string name="teach_scope_row">Row</string>
+    <string name="teach_scope_col">Column</string>
+    <string name="teach_tech_fix_mistake">Mistake Check</string>
+    <string name="teach_title_fix_mistake">Incorrect entry at %1$s</string>
+    <string name="teach_expl_fix_mistake">%1$s currently holds %2$d, which conflicts with the unique solution (%3$d). Fix this cell before continuing.</string>
+    <string name="teach_tech_already_solved">Completed</string>
+    <string name="teach_title_already_solved">Board Completed</string>
+    <string name="teach_expl_already_solved">Great job! All cells are filled and logically valid.</string>
+    <string name="teach_tech_no_step">Logical hint</string>
+    <string name="teach_title_no_step">No further supported deduction</string>
+    <string name="teach_expl_no_step">You can keep solving or choose to reveal one cell.</string>
+    <string name="teach_reveal_cell">Reveal one cell</string>
+    <string name="teach_tech_board_conflict">Board conflict</string>
+    <string name="teach_title_board_conflict">Check the highlighted cells</string>
+    <string name="teach_expl_board_conflict">A digit is repeated or an empty cell has no legal candidates.</string>
+    <string name="teach_tech_full_house">Full House (%1$s)</string>
+    <string name="teach_title_full_house">Last cell in %2$s %1$d: %3$s = %4$d</string>
+    <string name="teach_expl_full_house">The other %3$d cells in %2$s %1$d are already filled, leaving only %4$d for %5$s.</string>
+    <string name="teach_tech_naked_single">Naked Single</string>
+    <string name="teach_title_naked_single">%1$s has only candidate %2$d</string>
+    <string name="teach_expl_naked_single">After the row, column, and region constraints and any earlier eliminations, %1$s has just one candidate, %2$d.</string>
+    <string name="teach_tech_hidden_single">Hidden Single (%1$s)</string>
+    <string name="teach_title_hidden_single">Digit %3$d locked in %2$s %1$d at %4$s</string>
+    <string name="teach_expl_hidden_single">Inside %2$s %1$d, peer exclusions leave %4$s as the only valid cell for digit %3$d.</string>
+    <string name="teach_tech_pointing">Pointing (%1$s)</string>
+    <string name="teach_title_pointing">Digit %2$d in Region %1$d points to %4$s %3$d</string>
+    <string name="teach_expl_pointing">All candidates for %2$d in Region %1$d lie in %4$s %3$d, so %2$d can be eliminated from other cells in %4$s %3$d.</string>
+    <string name="teach_tech_box_line">Box-Line Reduction</string>
+    <string name="teach_title_box_line">Digit %3$d in %2$s %1$d confined to Region %4$d</string>
+    <string name="teach_expl_box_line">All candidates for %3$d in %2$s %1$d lie inside Region %4$d, so %3$d can be removed from other cells in Region %4$d.</string>
+    <string name="teach_tech_naked_pair">Naked Pair</string>
+    <string name="teach_title_naked_pair">Naked Pair {%3$s} in %2$s %1$d</string>
+    <string name="teach_expl_naked_pair">In %2$s %1$d, %3$s and %4$s share only candidates {%5$s}, so those digits can be eliminated from other cells in that unit.</string>
+    <string name="teach_tech_hidden_pair">Hidden Pair</string>
+    <string name="teach_title_hidden_pair">Hidden Pair {%3$s} in %2$s %1$d</string>
+    <string name="teach_expl_hidden_pair">In %2$s %1$d, digits {%5$s} can only appear in %3$s and %4$s, so all other candidates in those two cells can be removed.</string>
+    <string name="teach_tech_naked_triple">Naked Triple</string>
+    <string name="teach_title_naked_triple">Naked Triple {%3$s} in %2$s %1$d</string>
+    <string name="teach_expl_naked_triple">In %2$s %1$d, %3$s, %4$s, and %5$s contain only candidates {%6$s}, so those digits can be eliminated from other cells in that unit.</string>
+    <string name="teach_tech_x_wing">X-Wing</string>
+    <string name="teach_title_x_wing">X-Wing on digit %1$d (Rows %2$d &amp; %3$d)</string>
+    <string name="teach_expl_x_wing">Digit %1$d is restricted to Columns %4$d and %5$d in both Row %2$d and Row %3$d, so %1$d can be eliminated elsewhere in those columns.</string>
+    <string name="teach_title_x_wing_col">X-Wing on digit %1$d (Columns %2$d &amp; %3$d)</string>
+    <string name="teach_expl_x_wing_col">Digit %1$d is restricted to Rows %4$d and %5$d in both Column %2$d and Column %3$d, so %1$d can be eliminated elsewhere in those rows.</string>
+    <string name="teach_tech_xy_wing">XY-Wing</string>
+    <string name="teach_title_xy_wing">XY-Wing at pivot %1$s eliminates %2$d</string>
+    <string name="teach_expl_xy_wing">Pivot %1$s connects wings %2$s and %3$s so one wing must contain %4$d; common peers of both wings cannot hold %4$d.</string>
+
+    <!-- Daily Challenge Calendar -->
+    <string name="daily_title">Daily Challenge</string>
+    <string name="daily_month_header">%1$04d-%2$02d</string>
+    <string name="daily_month_progress">Completed %1$d / %2$d days</string>
+    <string name="daily_start_date">Play %1$s</string>
+    <string name="daily_completed_badge">Completed</string>
+    <string name="daily_official_spec">9×9 · %1$s · Challenge (3 mistakes max)</string>
+    <string name="daily_rule_note">One official 9×9 puzzle per day. Complete within 3 mistakes to mark the calendar.</string>
+    <string name="weekday_sun">S</string>
+    <string name="weekday_mon">M</string>
+    <string name="weekday_tue">T</string>
+    <string name="weekday_wed">W</string>
+    <string name="weekday_thu">T</string>
+    <string name="weekday_fri">F</string>
+    <string name="weekday_sat">S</string>
+
+    <!-- New Game / Play Hub Dialog -->
+    <string name="play_hub_title">Play Hub</string>
+    <string name="play_hub_tab_free">Free Play</string>
+    <string name="play_hub_tab_daily">Daily Challenge</string>
+    <string name="new_game_title">New Game</string>
+    <string name="new_game_size_section">Grid Size</string>
+    <string name="size_jigsaw_chip">%1$d×%1$d Jigsaw</string>
+    <string name="size_regular_chip">%1$d×%1$d</string>
+    <string name="new_game_include_jigsaw">Jigsaw</string>
+    <string name="new_game_mode_section">Play Mode</string>
+    <string name="new_game_diff_section">Difficulty</string>
+    <string name="new_game_daily">Daily</string>
+    <string name="new_game_start">Start</string>
+    <string name="common_cancel">Cancel</string>
+    <string name="common_done">Done</string>
+    <string name="common_close">Close</string>
+
+    <!-- Settings Dialog -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_assist_mode">Assist Highlight</string>
+    <string name="settings_game_mode">Play Mode</string>
+    <string name="settings_auto_check">Live-Check Mode</string>
+    <string name="settings_auto_check_desc">Validate entries immediately, lock confirmed cells, and highlight mistakes</string>
+    <string name="settings_one_tap_finish">One-Tap Finish</string>
+    <string name="settings_one_tap_finish_desc">Show a quick finish button when remaining cells resolve via single-empty units</string>
+    <string name="settings_sound_feedback">Sound Feedback</string>
+    <string name="settings_sound_feedback_desc">Play audio chimes when dragging, dropping, or placing digits</string>
+    <string name="settings_haptic_feedback">Haptic Feedback</string>
+    <string name="settings_haptic_feedback_desc">Vibrate when dragging, dropping, or validating digits</string>
+    <string name="settings_engine_version">Core Engine: %1$s</string>
+
+    <!-- Stats Dialog -->
+    <string name="stats_title">Statistics</string>
+    <string name="stats_total_wins">Wins</string>
+    <string name="stats_perfect_wins">Zero-Mistake</string>
+    <string name="stats_challenge_wins">Challenge</string>
+    <string name="stats_daily_days">Daily Days</string>
+    <string name="stats_current_streak">Streak</string>
+    <string name="stats_best_streak">Best Streak</string>
+    <string name="stats_total_hints">Hints Used</string>
+    <string name="stats_wins_unit">%1$d</string>
+    <string name="stats_empty">No completed games yet. Solve a puzzle to record your stats!</string>
+    <string name="stats_bucket_row">%1$d wins · Best %2$s</string>
+    <string name="stats_bucket_row_avg">%1$d wins · Best %2$s · Avg %3$s</string>
+
+    <!-- Victory Dialog, One-Tap Finish & Next Puzzle Flow -->
+    <string name="action_next_puzzle">Next Puzzle</string>
+    <string name="action_restart_puzzle">Restart</string>
+    <string name="action_change_mode">Change Mode</string>
+    <string name="quick_next_desc">Continue %1$d×%1$d · %2$s</string>
+    <string name="one_tap_finish_title">One-Tap Finish Ready</string>
+    <string name="one_tap_finish_desc">%1$d cells left in unique rows, columns, or regions</string>
+    <string name="action_one_tap_finish">Finish</string>
+    <string name="full_board_error_banner">Board is full, but contains mistakes. Check the highlighted cells.</string>
+    <string name="solved_banner_title">Puzzle Completed</string>
+    <string name="victory_title">Puzzle Solved!</string>
+    <string name="victory_summary">Completed %1$d×%1$d · %2$s</string>
+    <string name="victory_time">Time: %1$s</string>
+    <string name="victory_mistakes">Mistakes: %1$d</string>
+    <string name="victory_hints">Hints: %1$d</string>
+    <string name="victory_play_again">Play Again</string>
+    <string name="victory_view_board">View Board</string>
+    <string name="game_over_title">Challenge Failed</string>
+    <string name="game_over_message">You reached the 3-mistake limit in Challenge Mode.</string>
+    <string name="game_over_daily_forfeit_note">Continuing in Practice Mode will not mark today\'s Daily Challenge calendar.</string>
+    <string name="game_over_continue_practice">Continue in Practice</string>
+    <string name="game_over_banner_title">Challenge Failed (3/3)</string>
+    <string name="game_over_banner_desc">Restart this puzzle or continue in Practice Mode</string>
+    <string name="snackbar_notes_recomputed">All candidates recalculated</string>
+
+    <!-- Accessibility -->
+    <string name="a11y_cell_given">Row %1$d Column %2$d, given %3$d</string>
+    <string name="a11y_cell_value">Row %1$d Column %2$d, value %3$d</string>
+    <string name="a11y_cell_mistake">Row %1$d Column %2$d, value %3$d, conflict</string>
+    <string name="a11y_cell_empty">Row %1$d Column %2$d, empty</string>
+    <string name="a11y_cell_notes">Row %1$d Column %2$d, empty, notes %3$s</string>
+    <string name="a11y_pad_digit">Digit %1$d, %2$d remaining</string>
+    <string name="a11y_pad_digit_done">Digit %1$d, completed</string>
+</resources>

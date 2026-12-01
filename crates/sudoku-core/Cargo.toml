@@ -1,0 +1,13 @@
+[package]
+name = "sudoku-core"
+version.workspace = true
+edition.workspace = true
+description = "Platform-agnostic Sudoku generator, bitmask MRV solver, and human-technique teaching engine (4x4 to 9x9 + Jigsaw)."
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+serde = { workspace = true }
+rand = { workspace = true }
+rand_chacha = { workspace = true }

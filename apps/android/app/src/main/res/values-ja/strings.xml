@@ -1,0 +1,232 @@
+<resources>
+    <string name="app_name">01数独</string>
+
+    <!-- Difficulty Levels -->
+    <string name="diff_enlightenment">入門</string>
+    <string name="diff_enlightenment_sub">シングル候補 · 基礎から</string>
+    <string name="diff_beginner">初級</string>
+    <string name="diff_beginner_sub">行・列・ブロックの基本消去</string>
+    <string name="diff_intermediate">中級</string>
+    <string name="diff_intermediate_sub">ポインティング · 予約ペア</string>
+    <string name="diff_expert">上級</string>
+    <string name="diff_expert_sub">隠れペア · X-Wing</string>
+    <string name="diff_master">達人</string>
+    <string name="diff_master_sub">XY-Wing</string>
+
+    <!-- Theme Modes -->
+    <string name="theme_light">クラシック白</string>
+    <string name="theme_paper">目に優しい紙</string>
+    <string name="theme_dark">ディープナイト</string>
+
+    <!-- Input Modes -->
+    <string name="input_cell_first">マス先</string>
+    <string name="input_digit_first">数字先</string>
+
+    <!-- Highlight Assist Modes -->
+    <string name="highlight_three_color">3色</string>
+    <string name="highlight_gray_block">グレー</string>
+    <string name="highlight_mixed">混合</string>
+    <string name="highlight_off">オフ</string>
+
+    <!-- Languages -->
+    <string name="lang_system">システム</string>
+    <string name="lang_zh">简体中文</string>
+    <string name="lang_en">English</string>
+    <string name="lang_ja">日本語</string>
+
+    <!-- Game Modes -->
+    <string name="mode_practice">練習モード</string>
+    <string name="mode_practice_desc">ミス制限なし</string>
+    <string name="mode_challenge">チャレンジ</string>
+    <string name="mode_challenge_desc">ミス3回まで</string>
+
+    <!-- Top Bar & Badges -->
+    <string name="title_size_diff">%1$d×%1$d · %2$s</string>
+    <string name="badge_jigsaw">ジグソー</string>
+    <string name="badge_challenge">チャレンジ</string>
+    <string name="badge_daily">デイリー</string>
+    <string name="status_timer_mistakes">経過 %1$s  ·  ミス %2$d</string>
+    <string name="status_timer_mistakes_limit">経過 %1$s  ·  ミス %2$d/%3$d</string>
+    <string name="status_paused_suffix">  ·  一時停止</string>
+    <string name="cd_pause_resume">一時停止 / 再開</string>
+    <string name="cd_stats">戦績</string>
+    <string name="cd_daily_calendar">デイリーカレンダー</string>
+    <string name="cd_settings">設定</string>
+    <string name="cd_new_game">新規ゲーム</string>
+    <string name="cd_prev_month">前の月</string>
+    <string name="cd_next_month">次の月</string>
+    <string name="paused_tap_resume_hint">  ·  タップで再開</string>
+
+    <!-- Quick Control Strip -->
+    <string name="assist_chip_label">補助：%1$s</string>
+    <string name="input_chip_label">入力：%1$s</string>
+
+    <!-- Loading -->
+    <string name="loading_puzzle">一意解の数独を生成しています…</string>
+
+    <!-- Action Toolbar -->
+    <string name="action_undo">戻す</string>
+    <string name="action_redo">やり直す</string>
+    <string name="action_erase">消去</string>
+    <string name="action_notes">メモ</string>
+    <string name="action_auto_notes">自動メモ</string>
+    <string name="action_teach">ヒント</string>
+
+    <!-- NumberPad -->
+    <string name="digit_locked_hint">数字 %1$d を固定中：空きマスをタップして入力</string>
+    <string name="digit_first_hint">数字先モード：上の数字を選び、マスを連続タップ</string>
+
+    <!-- Teaching Overlay Card -->
+    <string name="cd_close_teaching">ヒントを閉じる</string>
+    <string name="legend_target_cell">対象マス</string>
+    <string name="legend_cause_cells">根拠マス</string>
+    <string name="teach_got_it">自分で入力する</string>
+    <string name="teach_apply_elim">候補を削除</string>
+    <string name="teach_apply_fix">マスを修正</string>
+    <string name="teach_apply_step">この手を適用</string>
+    <string name="teach_scope_box">ブロック</string>
+    <string name="teach_scope_row">行</string>
+    <string name="teach_scope_col">列</string>
+    <string name="teach_tech_fix_mistake">誤り修正</string>
+    <string name="teach_title_fix_mistake">%1$s の入力に誤りがあります</string>
+    <string name="teach_expl_fix_mistake">%1$s に入力された %2$d は一意解（%3$d）と矛盾しています。先にこのマスを修正してください。</string>
+    <string name="teach_tech_already_solved">クリア済み</string>
+    <string name="teach_title_already_solved">盤面は完成しています</string>
+    <string name="teach_expl_already_solved">おめでとうございます！すべてのマスが正しく埋まっています。</string>
+    <string name="teach_tech_no_step">論理ヒント</string>
+    <string name="teach_title_no_step">次の手を導けません</string>
+    <string name="teach_expl_no_step">対応している手筋では次の手を導けません。自分で続けるか、1マスの答えを表示できます。</string>
+    <string name="teach_reveal_cell">1マスの答えを表示</string>
+    <string name="teach_tech_board_conflict">盤面の矛盾</string>
+    <string name="teach_title_board_conflict">強調されたマスを確認してください</string>
+    <string name="teach_expl_board_conflict">数字が重複しているか、候補のない空きマスがあります。</string>
+    <string name="teach_tech_full_house">フルハウス（%1$s）</string>
+    <string name="teach_title_full_house">第%1$d%2$sの残り1マス：%3$s = %4$d</string>
+    <string name="teach_expl_full_house">第%1$d%2$sの他 %3$d マスはすべて埋まっており、残る数字は %4$d のため %5$s は %4$d に決まります。</string>
+    <string name="teach_tech_naked_single">シングル候補（Naked Single）</string>
+    <string name="teach_title_naked_single">%1$s の唯一候補は %2$d</string>
+    <string name="teach_expl_naked_single">行・列・ブロックの制約と、これまでに除外した候補を合わせると、%1$s に残る候補は %2$d だけです。</string>
+    <string name="teach_tech_hidden_single">隠れシングル（%1$s）</string>
+    <string name="teach_title_hidden_single">第%1$d%2$sの数字 %3$d は %4$s のみ</string>
+    <string name="teach_expl_hidden_single">第%1$d%2$s内で周囲の排除により、数字 %3$d を入れられるのは %4$s だけになります。</string>
+    <string name="teach_tech_pointing">ポインティング（%1$s）</string>
+    <string name="teach_title_pointing">第%1$dブロックの %2$d が第%3$d%4$sに限定</string>
+    <string name="teach_expl_pointing">第%1$dブロック内の %2$d の候補がすべて第%3$d%4$sにあるため、同%4$sの他ブロックのマスから候補 %2$d を消去できます。</string>
+    <string name="teach_tech_box_line">ブロック・ライン消去（Box-Line）</string>
+    <string name="teach_title_box_line">第%1$d%2$sの %3$d が第%4$dブロックに集中</string>
+    <string name="teach_expl_box_line">第%1$d%2$sの %3$d の候補がすべて第%4$dブロック内にあるため、同ブロック内の他のマスから候補 %3$d を消去できます。</string>
+    <string name="teach_tech_naked_pair">予約ペア（Naked Pair）</string>
+    <string name="teach_title_naked_pair">第%1$d%2$sに予約ペア {%3$s}</string>
+    <string name="teach_expl_naked_pair">第%1$d%2$sの %3$s と %4$s の候補が {%5$s} のみであるため、同じ%2$sの他マスから候補 %5$s を消去できます。</string>
+    <string name="teach_tech_hidden_pair">隠れペア（Hidden Pair）</string>
+    <string name="teach_title_hidden_pair">第%1$d%2$sに隠れペア {%3$s}</string>
+    <string name="teach_expl_hidden_pair">第%1$d%2$sで数字 {%5$s} が入れるのは %3$s と %4$s だけのため、この2マスの他の候補をすべて消去できます。</string>
+    <string name="teach_tech_naked_triple">予約トリプル（Naked Triple）</string>
+    <string name="teach_title_naked_triple">第%1$d%2$sに予約トリプル {%3$s}</string>
+    <string name="teach_expl_naked_triple">第%1$d%2$sの %3$s、%4$s、%5$s の候補が {%6$s} 内に収まっているため、同じ%2$sの他マスから候補 %6$s を消去できます。</string>
+    <string name="teach_tech_x_wing">X-Wing</string>
+    <string name="teach_title_x_wing">数字 %1$d の X-Wing（第%2$d・%3$d行）</string>
+    <string name="teach_expl_x_wing">数字 %1$d が第%2$d行と第%3$d行のどちらも第%4$d列と第%5$d列にしか入らないため、これら2列の他マスから候補 %1$d を消去できます。</string>
+    <string name="teach_title_x_wing_col">数字 %1$d の X-Wing（第%2$d・%3$d列）</string>
+    <string name="teach_expl_x_wing_col">数字 %1$d が第%2$d列と第%3$d列のどちらも第%4$d行と第%5$d行にしか入らないため、これら2行の他マスから候補 %1$d を消去できます。</string>
+    <string name="teach_tech_xy_wing">XY-Wing</string>
+    <string name="teach_title_xy_wing">%1$s を軸とする XY-Wing で %2$d を消去</string>
+    <string name="teach_expl_xy_wing">軸 %1$s が翼 %2$s と %3$s を結び、どちらかの翼に必ず %4$d が入るため、両方の翼から見えるマスの候補 %4$d を消去できます。</string>
+
+    <!-- Daily Challenge Calendar -->
+    <string name="daily_title">デイリーカレンダー</string>
+    <string name="daily_month_header">%1$d年%2$d月</string>
+    <string name="daily_month_progress">今月 %1$d / %2$d 日クリア</string>
+    <string name="daily_start_date">%1$s に挑戦</string>
+    <string name="daily_completed_badge">クリア済</string>
+    <string name="daily_official_spec">9×9 · %1$s · チャレンジ（ミス3回まで）</string>
+    <string name="daily_rule_note">毎日1問の公式 9×9 パズル。ミス3回以内でクリアするとカレンダーに記録されます。</string>
+    <string name="weekday_sun">日</string>
+    <string name="weekday_mon">月</string>
+    <string name="weekday_tue">火</string>
+    <string name="weekday_wed">水</string>
+    <string name="weekday_thu">木</string>
+    <string name="weekday_fri">金</string>
+    <string name="weekday_sat">土</string>
+
+    <!-- New Game / Play Hub Dialog -->
+    <string name="play_hub_title">新規対局</string>
+    <string name="play_hub_tab_free">フリー対局</string>
+    <string name="play_hub_tab_daily">デイリー挑戦</string>
+    <string name="new_game_title">新規ゲーム · サイズと難易度</string>
+    <string name="new_game_size_section">盤面サイズ</string>
+    <string name="size_jigsaw_chip">%1$d×%1$d ジグソー</string>
+    <string name="size_regular_chip">%1$d×%1$d</string>
+    <string name="new_game_include_jigsaw">ジグソー</string>
+    <string name="new_game_mode_section">プレイモード</string>
+    <string name="new_game_diff_section">難易度</string>
+    <string name="new_game_daily">デイリー挑戦</string>
+    <string name="new_game_start">開始する</string>
+    <string name="common_cancel">キャンセル</string>
+    <string name="common_done">完了</string>
+    <string name="common_close">閉じる</string>
+
+    <!-- Settings Dialog -->
+    <string name="settings_title">設定</string>
+    <string name="settings_theme">テーマ</string>
+    <string name="settings_language">言語</string>
+    <string name="settings_assist_mode">補助ハイライト</string>
+    <string name="settings_game_mode">プレイモード</string>
+    <string name="settings_auto_check">リアルタイムチェック</string>
+    <string name="settings_auto_check_desc">ON で入力時に正誤判定・正解マスを確定し、OFF で自由推論モードになります</string>
+    <string name="settings_one_tap_finish">ワンタップ完了</string>
+    <string name="settings_one_tap_finish_desc">残りの空白が行・列・ブロックの残り1マスだけで埋まる場合に完了ボタンを表示</string>
+    <string name="settings_sound_feedback">サウンドフィードバック</string>
+    <string name="settings_sound_feedback_desc">ドラッグ＆ドロップや入力判定時に効果音を鳴らします</string>
+    <string name="settings_haptic_feedback">振動フィードバック</string>
+    <string name="settings_haptic_feedback_desc">ドラッグ操作や正誤判定時に振動します</string>
+    <string name="settings_engine_version">エンジン：%1$s</string>
+
+    <!-- Stats Dialog -->
+    <string name="stats_title">戦績</string>
+    <string name="stats_total_wins">クリア数</string>
+    <string name="stats_perfect_wins">ノーミス</string>
+    <string name="stats_challenge_wins">チャレンジ勝</string>
+    <string name="stats_daily_days">デイリー達成</string>
+    <string name="stats_current_streak">連勝中</string>
+    <string name="stats_best_streak">最高連勝</string>
+    <string name="stats_total_hints">ヒント回数</string>
+    <string name="stats_wins_unit">%1$d 勝</string>
+    <string name="stats_empty">まだクリア記録がありません。パズルを解いてみましょう！</string>
+    <string name="stats_bucket_row">%1$d勝 · 最速 %2$s</string>
+    <string name="stats_bucket_row_avg">%1$d勝 · 最速 %2$s · 平均 %3$s</string>
+
+    <!-- Victory Dialog, One-Tap Finish & Next Puzzle Flow -->
+    <string name="action_next_puzzle">次の問題</string>
+    <string name="action_restart_puzzle">やり直す</string>
+    <string name="action_change_mode">モード変更</string>
+    <string name="quick_next_desc">同じ %1$d×%1$d · %2$s</string>
+    <string name="one_tap_finish_title">ワンタップ完了可能</string>
+    <string name="one_tap_finish_desc">残り %1$d マスが行・列・ブロックから一意に決まります</string>
+    <string name="action_one_tap_finish">一括完了</string>
+    <string name="full_board_error_banner">すべて埋まりましたが誤りがあります。赤いマスを確認してください。</string>
+    <string name="solved_banner_title">クリア済み</string>
+    <string name="victory_title">クリア！</string>
+    <string name="victory_summary">%1$d×%1$d · %2$s の数独をクリアしました！</string>
+    <string name="victory_time">タイム：%1$s</string>
+    <string name="victory_mistakes">ミス回数：%1$d</string>
+    <string name="victory_hints">ヒント回数：%1$d</string>
+    <string name="victory_play_again">もう一局</string>
+    <string name="victory_view_board">盤面を見る</string>
+    <string name="game_over_title">チャレンジ失敗</string>
+    <string name="game_over_message">チャレンジモードのミス上限（3回）に達しました。</string>
+    <string name="game_over_daily_forfeit_note">練習モードで続けるとデイリーカレンダーには記録されません。</string>
+    <string name="game_over_continue_practice">練習モードで続ける</string>
+    <string name="game_over_banner_title">チャレンジ失敗（3/3）</string>
+    <string name="game_over_banner_desc">やり直すか練習モードに切り替えて続行できます</string>
+    <string name="snackbar_notes_recomputed">すべての候補を再計算しました</string>
+
+    <!-- Accessibility -->
+    <string name="a11y_cell_given">%1$d行%2$d列、固定数字 %3$d</string>
+    <string name="a11y_cell_value">%1$d行%2$d列、入力 %3$d</string>
+    <string name="a11y_cell_mistake">%1$d行%2$d列、入力 %3$d、誤り</string>
+    <string name="a11y_cell_empty">%1$d行%2$d列、空きマス</string>
+    <string name="a11y_cell_notes">%1$d行%2$d列、空きマス、メモ %3$s</string>
+    <string name="a11y_pad_digit">数字 %1$d、残り %2$d</string>
+    <string name="a11y_pad_digit_done">数字 %1$d、完了</string>
+</resources>

@@ -1,0 +1,232 @@
+<resources>
+    <string name="app_name">01数独</string>
+
+    <!-- Difficulty Levels -->
+    <string name="diff_enlightenment">启蒙</string>
+    <string name="diff_enlightenment_sub">唯一余数 · 轻松上手</string>
+    <string name="diff_beginner">入门</string>
+    <string name="diff_beginner_sub">宫/行/列基础排除</string>
+    <string name="diff_intermediate">进阶</string>
+    <string name="diff_intermediate_sub">区块排除 · 显性数对</string>
+    <string name="diff_expert">高手</string>
+    <string name="diff_expert_sub">隐性数对 · X-Wing</string>
+    <string name="diff_master">大师</string>
+    <string name="diff_master_sub">XY-Wing</string>
+
+    <!-- Theme Modes -->
+    <string name="theme_light">经典白</string>
+    <string name="theme_paper">护眼纸</string>
+    <string name="theme_dark">深邃夜</string>
+
+    <!-- Input Modes -->
+    <string name="input_cell_first">先选格</string>
+    <string name="input_digit_first">先锁数</string>
+
+    <!-- Highlight Assist Modes -->
+    <string name="highlight_three_color">三色</string>
+    <string name="highlight_gray_block">灰色</string>
+    <string name="highlight_mixed">混合</string>
+    <string name="highlight_off">关闭</string>
+
+    <!-- Languages -->
+    <string name="lang_system">跟随系统</string>
+    <string name="lang_zh">简体中文</string>
+    <string name="lang_en">English</string>
+    <string name="lang_ja">日本語</string>
+
+    <!-- Game Modes -->
+    <string name="mode_practice">练习模式</string>
+    <string name="mode_practice_desc">无限失误</string>
+    <string name="mode_challenge">挑战模式</string>
+    <string name="mode_challenge_desc">限 3 次失误</string>
+
+    <!-- Top Bar & Badges -->
+    <string name="title_size_diff">%1$d×%1$d · %2$s</string>
+    <string name="badge_jigsaw">锯齿宫</string>
+    <string name="badge_challenge">挑战</string>
+    <string name="badge_daily">每日挑战</string>
+    <string name="status_timer_mistakes">用时 %1$s  ·  失误 %2$d</string>
+    <string name="status_timer_mistakes_limit">用时 %1$s  ·  失误 %2$d/%3$d</string>
+    <string name="status_paused_suffix">  ·  已暂停</string>
+    <string name="cd_pause_resume">暂停/继续</string>
+    <string name="cd_stats">战绩</string>
+    <string name="cd_daily_calendar">每日挑战日历</string>
+    <string name="cd_settings">设置</string>
+    <string name="cd_new_game">新游戏</string>
+    <string name="cd_prev_month">上个月</string>
+    <string name="cd_next_month">下个月</string>
+    <string name="paused_tap_resume_hint">  ·  点任意区域继续</string>
+
+    <!-- Quick Control Strip -->
+    <string name="assist_chip_label">辅助：%1$s</string>
+    <string name="input_chip_label">输入：%1$s</string>
+
+    <!-- Loading -->
+    <string name="loading_puzzle">Rust 核心正在生成唯一解数独…</string>
+
+    <!-- Action Toolbar -->
+    <string name="action_undo">撤销</string>
+    <string name="action_redo">重做</string>
+    <string name="action_erase">擦除</string>
+    <string name="action_notes">笔记</string>
+    <string name="action_auto_notes">自动笔记</string>
+    <string name="action_teach">教学</string>
+
+    <!-- NumberPad -->
+    <string name="digit_locked_hint">已锁定数字 %1$d：直接点击空格快速填入</string>
+    <string name="digit_first_hint">先锁数模式：点选上方数字后连续点击空格填入</string>
+
+    <!-- Teaching Overlay Card -->
+    <string name="cd_close_teaching">关闭教学</string>
+    <string name="legend_target_cell">目标格</string>
+    <string name="legend_cause_cells">推理依据</string>
+    <string name="teach_got_it">理解了，自己填</string>
+    <string name="teach_apply_elim">自动删减候选</string>
+    <string name="teach_apply_fix">修正此格</string>
+    <string name="teach_apply_step">应用这一步</string>
+    <string name="teach_scope_box">宫</string>
+    <string name="teach_scope_row">行</string>
+    <string name="teach_scope_col">列</string>
+    <string name="teach_tech_fix_mistake">纠错提示</string>
+    <string name="teach_title_fix_mistake">%1$s 填写有误</string>
+    <string name="teach_expl_fix_mistake">%1$s 当前填入的 %2$d 与唯一解冲突（正确应为 %3$d），建议先修正该格再继续推理。</string>
+    <string name="teach_tech_already_solved">已完成</string>
+    <string name="teach_title_already_solved">盘面已全部完成</string>
+    <string name="teach_expl_already_solved">恭喜！当前数独已全部填满且逻辑正确。</string>
+    <string name="teach_tech_no_step">逻辑提示</string>
+    <string name="teach_title_no_step">暂时找不到下一步</string>
+    <string name="teach_expl_no_step">已支持的技巧暂时无法推出下一步。你可以继续推理，或选择揭示一格。</string>
+    <string name="teach_reveal_cell">揭示一格</string>
+    <string name="teach_tech_board_conflict">盘面矛盾</string>
+    <string name="teach_title_board_conflict">请检查标出的格子</string>
+    <string name="teach_expl_board_conflict">有重复数字，或空格已经没有合法候选。</string>
+    <string name="teach_tech_full_house">%1$s内唯余（Full House）</string>
+    <string name="teach_title_full_house">第%1$d%2$s仅剩一格：%3$s 填 %4$d</string>
+    <string name="teach_expl_full_house">第%1$d%2$s其他 %3$d 个格子均已填满，唯独缺少数字 %4$d，因此 %5$s 必然填入 %4$d。</string>
+    <string name="teach_tech_naked_single">唯一余数法（Naked Single）</string>
+    <string name="teach_title_naked_single">%1$s 唯一余数为 %2$d</string>
+    <string name="teach_expl_naked_single">结合行、列、宫的限制及已推出的排除，%1$s 只剩候选数 %2$d。</string>
+    <string name="teach_tech_hidden_single">%1$s内排除法（Hidden Single）</string>
+    <string name="teach_title_hidden_single">第%1$d%2$s数字 %3$d 唯一定位：%4$s</string>
+    <string name="teach_expl_hidden_single">在第%1$d%2$s中，受其他同行/同列/同宫已有数字 %3$d 的排除影响，数字 %3$d 只能填入 %4$s。</string>
+    <string name="teach_tech_pointing">区块排除法（Pointing）</string>
+    <string name="teach_title_pointing">第%1$d宫数字 %2$d 锁定在第%3$d%4$s</string>
+    <string name="teach_expl_pointing">第%1$d宫中数字 %2$d 的所有候选位置都落在第%3$d%4$s，因此第%3$d%4$s中不属于第%1$d宫的其余格子可删除候选数 %2$d。</string>
+    <string name="teach_tech_box_line">行列区块删减（Box-Line）</string>
+    <string name="teach_title_box_line">第%1$d%2$s数字 %3$d 全部落在第%4$d宫</string>
+    <string name="teach_expl_box_line">第%1$d%2$s中数字 %3$d 的候选格全部位于第%4$d宫内，因此第%4$d宫中该%2$s以外的格子可安全删除候选数 %3$d。</string>
+    <string name="teach_tech_naked_pair">显性数对（Naked Pair）</string>
+    <string name="teach_title_naked_pair">第%1$d%2$s发现数对 {%3$s}</string>
+    <string name="teach_expl_naked_pair">在第%1$d%2$s中，%3$s 与 %4$s 都只剩候选数 %5$s，它们构成显性数对，因此同%2$s其他格子可删除候选数 %5$s。</string>
+    <string name="teach_tech_hidden_pair">隐性数对（Hidden Pair）</string>
+    <string name="teach_title_hidden_pair">第%1$d%2$s隐藏数对 {%3$s}</string>
+    <string name="teach_expl_hidden_pair">在第%1$d%2$s中，数字 %5$s 仅能出现在 %3$s 和 %4$s 这两个格子里，因此这两格其余候选数可全部清除。</string>
+    <string name="teach_tech_naked_triple">显性三数组（Naked Triple）</string>
+    <string name="teach_title_naked_triple">第%1$d%2$s发现三数组 {%3$s}</string>
+    <string name="teach_expl_naked_triple">在第%1$d%2$s中，%3$s、%4$s 与 %5$s 的候选数都落在 {%6$s} 内，构成显性三数组，因此同%2$s其他格子可删除候选数 %6$s。</string>
+    <string name="teach_tech_x_wing">X-Wing 矩形删减</string>
+    <string name="teach_title_x_wing">数字 %1$d 在第%2$d、%3$d行构成 X-Wing</string>
+    <string name="teach_expl_x_wing">数字 %1$d 在第%2$d行和第%3$d行都只出现在第%4$d列与第%5$d列，形成矩形锁定，这两列其余格子均可删除候选数 %1$d。</string>
+    <string name="teach_title_x_wing_col">数字 %1$d 在第%2$d、%3$d列构成 X-Wing</string>
+    <string name="teach_expl_x_wing_col">数字 %1$d 在第%2$d列和第%3$d列都只出现在第%4$d行与第%5$d行，形成矩形锁定，这两行其余格子均可删除候选数 %1$d。</string>
+    <string name="teach_tech_xy_wing">XY-Wing 双值链</string>
+    <string name="teach_title_xy_wing">以 %1$s 为枢纽的 XY-Wing 删减 %2$d</string>
+    <string name="teach_expl_xy_wing">枢纽格 %1$s 连接翼格 %2$s 与 %3$s，两翼中必有一格为 %4$d，因此两翼共同看到的格子都可删除候选数 %4$d。</string>
+
+    <!-- Daily Challenge Calendar -->
+    <string name="daily_title">每日挑战日历</string>
+    <string name="daily_month_header">%1$d年%2$d月</string>
+    <string name="daily_month_progress">本月已完成 %1$d / %2$d 天</string>
+    <string name="daily_start_date">挑战 %1$s</string>
+    <string name="daily_completed_badge">已完成</string>
+    <string name="daily_official_spec">9×9 · %1$s · 挑战模式（限 3 次失误）</string>
+    <string name="daily_rule_note">每日一道固定 9×9 官方题，3 次失误内通关即可点亮日历打卡。</string>
+    <string name="weekday_sun">日</string>
+    <string name="weekday_mon">一</string>
+    <string name="weekday_tue">二</string>
+    <string name="weekday_wed">三</string>
+    <string name="weekday_thu">四</string>
+    <string name="weekday_fri">五</string>
+    <string name="weekday_sat">六</string>
+
+    <!-- New Game / Play Hub Dialog -->
+    <string name="play_hub_title">开局中心</string>
+    <string name="play_hub_tab_free">自由对局</string>
+    <string name="play_hub_tab_daily">每日挑战</string>
+    <string name="new_game_title">新游戏 · 选择宫格与难度</string>
+    <string name="new_game_size_section">宫格尺寸</string>
+    <string name="size_jigsaw_chip">%1$d×%1$d 锯齿</string>
+    <string name="size_regular_chip">%1$d×%1$d</string>
+    <string name="new_game_include_jigsaw">包含锯齿宫</string>
+    <string name="new_game_mode_section">游戏模式</string>
+    <string name="new_game_diff_section">难度等级（启蒙 → 大师）</string>
+    <string name="new_game_daily">每日挑战</string>
+    <string name="new_game_start">开始随机局</string>
+    <string name="common_cancel">取消</string>
+    <string name="common_done">完成</string>
+    <string name="common_close">关闭</string>
+
+    <!-- Settings Dialog -->
+    <string name="settings_title">设置与偏好</string>
+    <string name="settings_theme">界面主题</string>
+    <string name="settings_language">界面语言</string>
+    <string name="settings_assist_mode">辅助高亮模式</string>
+    <string name="settings_game_mode">游戏模式</string>
+    <string name="settings_auto_check">实时检查错误</string>
+    <string name="settings_auto_check_desc">开启后即时校验对错并锁定已确认格；关闭为自由推演模式</string>
+    <string name="settings_one_tap_finish">一键通关</string>
+    <string name="settings_one_tap_finish_desc">当宫、行、列仅剩唯一空格可连锁收尾时显示一键通关按钮</string>
+    <string name="settings_sound_feedback">音效反馈</string>
+    <string name="settings_sound_feedback_desc">拖放及填入校验数字时播放提示音效</string>
+    <string name="settings_haptic_feedback">震动反馈</string>
+    <string name="settings_haptic_feedback_desc">拖放数字及对错校验时触发震动</string>
+    <string name="settings_engine_version">核心引擎：%1$s</string>
+
+    <!-- Stats Dialog -->
+    <string name="stats_title">战绩统计</string>
+    <string name="stats_total_wins">总通关</string>
+    <string name="stats_perfect_wins">零失误</string>
+    <string name="stats_challenge_wins">挑战胜场</string>
+    <string name="stats_daily_days">每日打卡</string>
+    <string name="stats_current_streak">当前连胜</string>
+    <string name="stats_best_streak">最佳连胜</string>
+    <string name="stats_total_hints">提示次数</string>
+    <string name="stats_wins_unit">%1$d 局</string>
+    <string name="stats_empty">还没有通关记录，完成一局数独来点亮战绩吧！</string>
+    <string name="stats_bucket_row">%1$d胜 · 最佳 %2$s</string>
+    <string name="stats_bucket_row_avg">%1$d胜 · 最佳 %2$s · 均时 %3$s</string>
+
+    <!-- Victory Dialog, One-Tap Finish & Next Puzzle Flow -->
+    <string name="action_next_puzzle">下一题</string>
+    <string name="action_restart_puzzle">重玩本局</string>
+    <string name="action_change_mode">切换模式</string>
+    <string name="quick_next_desc">继续 %1$d×%1$d · %2$s</string>
+    <string name="one_tap_finish_title">可一键通关</string>
+    <string name="one_tap_finish_desc">剩余 %1$d 格均可由行/列/宫唯一确定</string>
+    <string name="action_one_tap_finish">一键通关</string>
+    <string name="full_board_error_banner">盘面已填满，但存在错误，请检查标红格子</string>
+    <string name="solved_banner_title">本局已完成</string>
+    <string name="victory_title">恭喜通关！</string>
+    <string name="victory_summary">你完成了 %1$d×%1$d · %2$s难度数独！</string>
+    <string name="victory_time">用时：%1$s</string>
+    <string name="victory_mistakes">失误次数：%1$d</string>
+    <string name="victory_hints">提示次数：%1$d</string>
+    <string name="victory_play_again">再来一局</string>
+    <string name="victory_view_board">欣赏盘面</string>
+    <string name="game_over_title">挑战失败</string>
+    <string name="game_over_message">挑战模式已达到 3 次失误上限。</string>
+    <string name="game_over_daily_forfeit_note">转练习模式继续将不计入每日挑战日历打卡。</string>
+    <string name="game_over_continue_practice">转练习模式继续</string>
+    <string name="game_over_banner_title">挑战已失败（3/3）</string>
+    <string name="game_over_banner_desc">可重玩本局或转为练习模式继续</string>
+    <string name="snackbar_notes_recomputed">已重新计算全部候选数</string>
+
+    <!-- Accessibility -->
+    <string name="a11y_cell_given">第%1$d行第%2$d列，已知数字 %3$d</string>
+    <string name="a11y_cell_value">第%1$d行第%2$d列，已填 %3$d</string>
+    <string name="a11y_cell_mistake">第%1$d行第%2$d列，已填 %3$d，存在错误</string>
+    <string name="a11y_cell_empty">第%1$d行第%2$d列，空格</string>
+    <string name="a11y_cell_notes">第%1$d行第%2$d列，空格，笔记 %3$s</string>
+    <string name="a11y_pad_digit">数字 %1$d，剩余 %2$d 个</string>
+    <string name="a11y_pad_digit_done">数字 %1$d，已全部填完</string>
+</resources>
