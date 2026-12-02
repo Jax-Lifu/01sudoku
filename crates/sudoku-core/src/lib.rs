@@ -26,8 +26,13 @@ mod integration_tests {
                 let topo = Topology::new(size, game.regions.clone());
                 let grade = crate::human_solver::grade_puzzle(&topo, &game.givens);
                 let expected_tier = (diff as usize + 1).min(engine::difficulty_counts()[size - MIN_SIZE]);
-                assert!(grade.solved_by_logic);
-                assert_eq!(grade.max_level as usize, expected_tier);
+                assert!(
+                    crate::generator::matches_tier(size, expected_tier - 1, &game.givens, &grade),
+                    "size={} diff={} did not match tier {}",
+                    size,
+                    diff,
+                    expected_tier - 1
+                );
                 assert_eq!(game.difficulty as usize + 1, expected_tier);
                 assert_eq!(game.rating, grade.score);
                 let solver = BitmaskSolver::new(&topo);
@@ -189,8 +194,13 @@ mod integration_tests {
                         assert_eq!(values.len(), size * size);
                         assert_eq!(BitmaskSolver::new(&topo).count_solutions_up_to(&values, 2), 1);
                         let grade = crate::human_solver::grade_puzzle(&topo, &values);
-                        assert!(grade.solved_by_logic);
-                        assert_eq!(grade.max_level as usize, tier + 1);
+                        assert!(
+                            crate::generator::matches_tier(size, tier, &values, &grade),
+                            "fallback failed matches_tier for size={} variant={} tier={}",
+                            size,
+                            variant,
+                            tier
+                        );
                     }
                 }
             }
@@ -207,6 +217,25 @@ mod integration_tests {
                 "Generated seed {} out of signed 64-bit range",
                 game.seed
             );
+        }
+    }
+
+    #[test]
+    fn all_even_sizes_and_9x9_offer_all_five_tiers_with_decreasing_clues() {
+        assert_eq!(engine::difficulty_counts(), vec![5, 3, 5, 5, 5, 5]);
+        for size in [4usize, 6usize] {
+            let clue_counts: Vec<usize> = (0..5)
+                .map(|diff| {
+                    let game = engine::new_game(size, diff, 100 + diff as u64);
+                    game.givens.iter().filter(|&&v| v != 0).count()
+                })
+                .collect();
+            for pair in clue_counts.windows(2) {
+                assert!(
+                    pair[0] > pair[1],
+                    "expected decreasing clues for size={size}: {clue_counts:?}"
+                );
+            }
         }
     }
 }

@@ -12,6 +12,11 @@
     <string name="diff_expert_sub">隐性数对 · X-Wing</string>
     <string name="diff_master">大师</string>
     <string name="diff_master_sub">XY-Wing</string>
+    <string name="diff_compact_enlightenment_sub">较多提示 · 轻松上手</string>
+    <string name="diff_compact_beginner_sub">适中提示 · 基础推理</string>
+    <string name="diff_compact_intermediate_sub">较少提示 · 连续推理</string>
+    <string name="diff_compact_expert_sub">稀疏提示 · 深度扫描</string>
+    <string name="diff_compact_master_sub">极简提示 · 极限挑战</string>
 
     <!-- Theme Modes -->
     <string name="theme_light">经典白</string>

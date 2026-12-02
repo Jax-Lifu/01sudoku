@@ -12,6 +12,11 @@
     <string name="diff_expert_sub">Hidden pairs · X-Wing</string>
     <string name="diff_master">Master</string>
     <string name="diff_master_sub">XY-Wing</string>
+    <string name="diff_compact_enlightenment_sub">More clues · Easy start</string>
+    <string name="diff_compact_beginner_sub">Moderate clues · Basic logic</string>
+    <string name="diff_compact_intermediate_sub">Fewer clues · Chained steps</string>
+    <string name="diff_compact_expert_sub">Sparse clues · Deep scan</string>
+    <string name="diff_compact_master_sub">Minimal clues · Max challenge</string>
 
     <!-- Theme Modes -->
     <string name="theme_light">Classic Light</string>

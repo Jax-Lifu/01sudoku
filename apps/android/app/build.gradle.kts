@@ -25,8 +25,8 @@ android {
         targetSdk = 35
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
-        versionCode = 1
-        versionName = "0.0.1"
+        versionCode = 2
+        versionName = "0.0.2"
 
         // Strip unused AndroidX locale tables (keep only supported languages)
         resourceConfigurations += listOf("en", "zh", "zh-rCN", "zh-rHK", "zh-rTW", "ja")

@@ -11,22 +11,42 @@ enum class DifficultyLevel(
     val labelZh: String,
     val subtitleZh: String,
     @StringRes val labelRes: Int,
-    @StringRes val subtitleRes: Int
+    @StringRes val subtitleRes: Int,
+    @StringRes val compactSubtitleRes: Int
 ) {
     @SerialName("enlightenment")
-    ENLIGHTENMENT(0, "启蒙", "唯一余数 · 轻松上手", R.string.diff_enlightenment, R.string.diff_enlightenment_sub),
+    ENLIGHTENMENT(
+        0, "启蒙", "唯一余数 · 轻松上手",
+        R.string.diff_enlightenment, R.string.diff_enlightenment_sub, R.string.diff_compact_enlightenment_sub
+    ),
 
     @SerialName("beginner")
-    BEGINNER(1, "入门", "宫/行/列基础排除", R.string.diff_beginner, R.string.diff_beginner_sub),
+    BEGINNER(
+        1, "入门", "宫/行/列基础排除",
+        R.string.diff_beginner, R.string.diff_beginner_sub, R.string.diff_compact_beginner_sub
+    ),
 
     @SerialName("intermediate")
-    INTERMEDIATE(2, "进阶", "区块排除 · 显性数对", R.string.diff_intermediate, R.string.diff_intermediate_sub),
+    INTERMEDIATE(
+        2, "进阶", "区块排除 · 显性数对",
+        R.string.diff_intermediate, R.string.diff_intermediate_sub, R.string.diff_compact_intermediate_sub
+    ),
 
     @SerialName("expert")
-    EXPERT(3, "高手", "隐性数对 · X-Wing", R.string.diff_expert, R.string.diff_expert_sub),
+    EXPERT(
+        3, "高手", "隐性数对 · X-Wing",
+        R.string.diff_expert, R.string.diff_expert_sub, R.string.diff_compact_expert_sub
+    ),
 
     @SerialName("master")
-    MASTER(4, "大师", "XY-Wing", R.string.diff_master, R.string.diff_master_sub);
+    MASTER(
+        4, "大师", "XY-Wing",
+        R.string.diff_master, R.string.diff_master_sub, R.string.diff_compact_master_sub
+    );
+
+    @StringRes
+    fun subtitleResForSize(size: Int): Int =
+        if (size == 4 || size == 6) compactSubtitleRes else subtitleRes
 
     companion object {
         fun fromCode(code: Int): DifficultyLevel =

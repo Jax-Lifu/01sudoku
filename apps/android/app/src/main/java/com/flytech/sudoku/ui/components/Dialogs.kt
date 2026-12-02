@@ -442,6 +442,7 @@ fun PlayHubDialog(
                         val diff = rowDiffs.first()
                         DifficultyCard(
                             diff = diff,
+                            subtitleRes = diff.subtitleResForSize(selectedSize),
                             selected = selectedDiff == diff,
                             compact = true,
                             singleLineSubtitle = true,
@@ -456,6 +457,7 @@ fun PlayHubDialog(
                             rowDiffs.forEach { diff ->
                                 DifficultyCard(
                                     diff = diff,
+                                    subtitleRes = diff.subtitleResForSize(selectedSize),
                                     selected = selectedDiff == diff,
                                     compact = true,
                                     singleLineSubtitle = true,
@@ -866,6 +868,7 @@ fun PlayHubDialog(
 @Composable
 private fun DifficultyCard(
     diff: DifficultyLevel,
+    subtitleRes: Int,
     selected: Boolean,
     compact: Boolean,
     singleLineSubtitle: Boolean,
@@ -915,7 +918,7 @@ private fun DifficultyCard(
                 )
                 Spacer(modifier = Modifier.height(1.dp))
                 Text(
-                    text = stringResource(diff.subtitleRes),
+                    text = stringResource(subtitleRes),
                     style = if (compact) MaterialTheme.typography.labelSmall else MaterialTheme.typography.bodySmall,
                     maxLines = if (singleLineSubtitle) 1 else 2,
                     overflow = TextOverflow.Ellipsis,

@@ -12,6 +12,11 @@
     <string name="diff_expert_sub">隠れペア · X-Wing</string>
     <string name="diff_master">達人</string>
     <string name="diff_master_sub">XY-Wing</string>
+    <string name="diff_compact_enlightenment_sub">ヒント多め · 基礎から</string>
+    <string name="diff_compact_beginner_sub">ヒント標準 · 基本推理</string>
+    <string name="diff_compact_intermediate_sub">ヒント少なめ · 連続推理</string>
+    <string name="diff_compact_expert_sub">ヒント希少 · 精密探索</string>
+    <string name="diff_compact_master_sub">最小ヒント · 限界挑戦</string>
 
     <!-- Theme Modes -->
     <string name="theme_light">クラシック白</string>
