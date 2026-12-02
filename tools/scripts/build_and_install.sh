@@ -2,11 +2,20 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+BUILD_TYPE="debug"
 SKIP_RUST=false
 SERIAL="${ANDROID_SERIAL:-}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    -r|--release)
+      BUILD_TYPE="release"
+      shift
+      ;;
+    -d|--debug)
+      BUILD_TYPE="debug"
+      shift
+      ;;
     --skip-rust)
       SKIP_RUST=true
       shift
@@ -20,7 +29,7 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     -h|--help)
-      echo "Usage: $0 [--skip-rust] [-s <adb-serial>]"
+      echo "Usage: $0 [--debug|--release] [--skip-rust] [-s <adb-serial>]"
       exit 0
       ;;
     *)
@@ -30,29 +39,49 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
+if [[ "$BUILD_TYPE" == "release" ]]; then
+  GRADLE_TASK=":app:assembleRelease"
+  BUILD_LABEL="Release"
+else
+  GRADLE_TASK=":app:assembleDebug"
+  BUILD_LABEL="Debug"
+fi
+
 if [[ "$SKIP_RUST" == "false" ]]; then
   echo "==> Running Rust workspace tests..."
   (cd "$ROOT_DIR" && cargo test --workspace)
 
   echo "==> Building Rust Android .so libraries..."
-  "$ROOT_DIR/tools/scripts/build_rust_android.sh"
+  "$ROOT_DIR/tools/scripts/build_rust_android.sh" --release
 fi
 
-echo "==> Building Android Debug APK..."
-(cd "$ROOT_DIR/apps/android" && ./gradlew :app:assembleDebug)
+echo "==> Building Android ${BUILD_LABEL} APK..."
+(cd "$ROOT_DIR/apps/android" && ./gradlew "$GRADLE_TASK")
 
-DEBUG_APK_DIR="$ROOT_DIR/apps/android/app/build/outputs/apk/debug"
-APK_PATH=""
-for candidate in \
-  "$DEBUG_APK_DIR/app-universal-debug.apk" \
-  "$DEBUG_APK_DIR/app-debug.apk"; do
-  if [[ -f "$candidate" ]]; then
-    APK_PATH="$candidate"
-    break
-  fi
-done
+shopt -s nullglob
+APK_DIR="$ROOT_DIR/apps/android/app/build/outputs/apk/${BUILD_TYPE}"
+
+pick_newest_apk() {
+  local newest=""
+  local f
+  for f in "$@"; do
+    if [[ -f "$f" ]] && [[ -z "$newest" || "$f" -nt "$newest" ]]; then
+      newest="$f"
+    fi
+  done
+  printf '%s' "$newest"
+}
+
+APK_PATH="$(pick_newest_apk \
+  "$APK_DIR"/01sudoku-*-universal-"${BUILD_TYPE}".apk \
+  "$APK_DIR"/01sudoku-universal-"${BUILD_TYPE}".apk)"
 if [[ -z "$APK_PATH" ]]; then
-  echo "APK not found in $DEBUG_APK_DIR" >&2
+  APK_PATH="$(pick_newest_apk \
+    "$APK_DIR"/01sudoku-*-"${BUILD_TYPE}".apk \
+    "$APK_DIR"/01sudoku-"${BUILD_TYPE}".apk)"
+fi
+if [[ -z "$APK_PATH" ]]; then
+  echo "APK not found in $APK_DIR" >&2
   exit 1
 fi
 
@@ -78,8 +107,13 @@ if [[ -z "$SERIAL" ]]; then
 fi
 
 DEVICE_ABI="$(adb -s "$SERIAL" shell getprop ro.product.cpu.abi 2>/dev/null | tr -d '\r\n' || true)"
-if [[ -n "$DEVICE_ABI" && -f "$DEBUG_APK_DIR/app-${DEVICE_ABI}-debug.apk" ]]; then
-  APK_PATH="$DEBUG_APK_DIR/app-${DEVICE_ABI}-debug.apk"
+if [[ -n "$DEVICE_ABI" ]]; then
+  ABI_APK="$(pick_newest_apk \
+    "$APK_DIR"/01sudoku-*-"${DEVICE_ABI}"-"${BUILD_TYPE}".apk \
+    "$APK_DIR"/01sudoku-"${DEVICE_ABI}"-"${BUILD_TYPE}".apk)"
+  if [[ -n "$ABI_APK" ]]; then
+    APK_PATH="$ABI_APK"
+  fi
 fi
 
 echo "==> Installing $APK_PATH to device $SERIAL..."
