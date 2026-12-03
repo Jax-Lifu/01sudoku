@@ -114,7 +114,7 @@ base {
     archivesName.set("01sudoku-${android.defaultConfig.versionName}")
 }
 
-val verifyReleaseSigning by tasks.registering {
+val verifyReleaseSigning = tasks.register("verifyReleaseSigning") {
     val signing = android.signingConfigs.getByName("release")
     val store = signing.storeFile
     val hasCredentials = listOf(signing.storePassword, signing.keyAlias, signing.keyPassword).all { !it.isNullOrBlank() }

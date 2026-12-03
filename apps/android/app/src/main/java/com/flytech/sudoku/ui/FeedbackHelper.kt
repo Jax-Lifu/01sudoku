@@ -260,23 +260,53 @@ internal class VictoryVoiceSpeaker(private val appContext: Context) {
     private var ready = false
 
     private var tts: TextToSpeech? = null
+    private var pendingTtsAfterInit: Pair<String, Locale>? = null
 
-    init {
-        runCatching {
-            tts = TextToSpeech(appContext) { status ->
-                ready = status == TextToSpeech.SUCCESS
-                if (ready) {
-                    runCatching {
-                        val attrs = AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_GAME)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                            .build()
-                        tts?.setAudioAttributes(attrs)
-                        tts?.setPitch(1.08f)
-                        tts?.setSpeechRate(1.05f)
+    private fun ensureTtsAndSpeak(text: String, locale: Locale) {
+        val currentTts = tts
+        if (currentTts == null) {
+            pendingTtsAfterInit = text to locale
+            runCatching {
+                tts = TextToSpeech(appContext) { status ->
+                    ready = status == TextToSpeech.SUCCESS
+                    if (ready) {
+                        runCatching {
+                            val attrs = AudioAttributes.Builder()
+                                .setUsage(AudioAttributes.USAGE_GAME)
+                                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                                .build()
+                            tts?.setAudioAttributes(attrs)
+                            tts?.setPitch(1.08f)
+                            tts?.setSpeechRate(1.05f)
+                        }
+                        pendingTtsAfterInit?.let { (queuedText, queuedLocale) ->
+                            pendingTtsAfterInit = null
+                            speakWithReadyTts(queuedText, queuedLocale)
+                        }
+                    } else {
+                        pendingTtsAfterInit = null
                     }
                 }
+            }.onFailure {
+                pendingTtsAfterInit = null
             }
+            return
+        }
+        if (ready) {
+            speakWithReadyTts(text, locale)
+        } else {
+            pendingTtsAfterInit = text to locale
+        }
+    }
+
+    private fun speakWithReadyTts(text: String, locale: Locale) {
+        val engine = tts ?: return
+        runCatching {
+            val langStatus = engine.isLanguageAvailable(locale)
+            if (langStatus >= TextToSpeech.LANG_AVAILABLE) {
+                engine.language = locale
+            }
+            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "sudoku_victory_praise")
         }
     }
 
@@ -284,14 +314,15 @@ internal class VictoryVoiceSpeaker(private val appContext: Context) {
         stop()
         val task = Runnable {
             runCatching {
-                val afd = appContext.assets.openFd(assetPath)
                 val attrs = AudioAttributes.Builder()
                     .setUsage(AudioAttributes.USAGE_GAME)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build()
                 val player = MediaPlayer().apply {
                     setAudioAttributes(attrs)
-                    setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                    appContext.assets.openFd(assetPath).use { afd ->
+                        setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                    }
                     setOnCompletionListener { mp ->
                         runCatching { mp.release() }
                         if (mediaPlayer === mp) mediaPlayer = null
@@ -302,7 +333,6 @@ internal class VictoryVoiceSpeaker(private val appContext: Context) {
                         true
                     }
                 }
-                afd.close()
                 mediaPlayer = player
                 player.prepare()
                 player.start()
@@ -319,15 +349,7 @@ internal class VictoryVoiceSpeaker(private val appContext: Context) {
         if (text.isBlank()) return
         stop()
         val task = Runnable {
-            if (!ready) return@Runnable
-            val engine = tts ?: return@Runnable
-            runCatching {
-                val langStatus = engine.isLanguageAvailable(locale)
-                if (langStatus >= TextToSpeech.LANG_AVAILABLE) {
-                    engine.language = locale
-                }
-                engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "sudoku_victory_praise")
-            }
+            ensureTtsAndSpeak(text, locale)
         }
         pendingSpeak = task
         mainHandler.postDelayed(task, delayMs)
@@ -336,6 +358,7 @@ internal class VictoryVoiceSpeaker(private val appContext: Context) {
     fun stop() {
         pendingSpeak?.let { mainHandler.removeCallbacks(it) }
         pendingSpeak = null
+        pendingTtsAfterInit = null
         runCatching {
             mediaPlayer?.let { mp ->
                 if (mp.isPlaying) mp.stop()

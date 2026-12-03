@@ -23,6 +23,7 @@ import com.flytech.sudoku.model.TeachingStep
 import com.flytech.sudoku.model.UserPreferences
 import com.flytech.sudoku.model.VoicePersona
 import com.flytech.sudoku.nativebridge.SudokuNativeBridge
+import com.flytech.sudoku.ui.NonRepeatingVoicePicker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -185,6 +186,15 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun nextEffectId(): Long = ++effectSeq
 
+    private data class PendingWrongClear(
+        val seed: Long,
+        val wrongValue: Int,
+        val prevNotesMask: Int,
+        val job: Job
+    )
+
+    val voicePicker = NonRepeatingVoicePicker()
+
     private val undoStack = ArrayDeque<BoardSnapshot>()
     private val redoStack = ArrayDeque<BoardSnapshot>()
     private var isAppForeground = true
@@ -193,15 +203,43 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
     private var autoFinishJob: Job? = null
     private var teachingJob: Job? = null
     private var newGameJob: Job? = null
-    private val wrongAutoClearJobs = mutableMapOf<Int, Job>()
+    private val wrongAutoClearJobs = mutableMapOf<Int, PendingWrongClear>()
 
     private fun cancelWrongAutoClear(cellIndex: Int? = null) {
         if (cellIndex != null) {
-            wrongAutoClearJobs.remove(cellIndex)?.cancel()
+            wrongAutoClearJobs.remove(cellIndex)?.job?.cancel()
         } else {
-            wrongAutoClearJobs.values.forEach { it.cancel() }
+            wrongAutoClearJobs.values.forEach { it.job.cancel() }
             wrongAutoClearJobs.clear()
         }
+    }
+
+    private fun flushPendingWrongClears() {
+        if (wrongAutoClearJobs.isEmpty()) return
+        val pending = wrongAutoClearJobs.entries.map { it.key to it.value }
+        cancelWrongAutoClear()
+        val latest = _uiState.value
+        if (!latest.effectiveAutoCheck || latest.isSolved || latest.isGameOver || latest.isAutoFinishing) return
+        val clearedValues = latest.values.toMutableList()
+        val clearedNotes = latest.notes.toMutableList()
+        var changed = false
+        for ((idx, item) in pending) {
+            if (latest.seed == item.seed && clearedValues.getOrNull(idx) == item.wrongValue) {
+                clearedValues[idx] = 0
+                clearedNotes[idx] = item.prevNotesMask
+                changed = true
+            }
+        }
+        if (!changed) return
+        if (pending.size == 1 && undoStack.lastOrNull() == BoardSnapshot(clearedValues, clearedNotes)) {
+            undoStack.removeLast()
+        }
+        updateBoardState(
+            newValues = clearedValues,
+            newNotes = clearedNotes,
+            incrementMistake = false,
+            keepStacks = true
+        )
     }
 
     init {
@@ -802,7 +840,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                 _visualEffects.tryEmit(BoardVisualEffect.WrongPlacement(nextEffectId(), index))
                 if (!hitLimit) {
                     val puzzleSeed = state.seed
-                    wrongAutoClearJobs[index] = viewModelScope.launch {
+                    val clearJob = viewModelScope.launch {
                         delay(WRONG_AUTO_CLEAR_DELAY_MS)
                         if (_uiState.value.isPaused) uiState.first { !it.isPaused }
                         wrongAutoClearJobs.remove(index)
@@ -829,6 +867,12 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                             keepStacks = true
                         )
                     }
+                    wrongAutoClearJobs[index] = PendingWrongClear(
+                        seed = puzzleSeed,
+                        wrongValue = nextVal,
+                        prevNotesMask = prevNotesMask,
+                        job = clearJob
+                    )
                 }
             }
             if (hitLimit) {
@@ -1064,6 +1108,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
 
     fun onAppBackgrounded() {
         isAppForeground = false
+        flushPendingWrongClears()
         val s = _uiState.value
         if (!s.isSolved && !s.isGameOver) {
             _uiState.update { it.copy(isPaused = true) }
@@ -1123,6 +1168,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
 
     fun requestOptimalTeachingStep() {
         if (resumeIfPaused()) return
+        flushPendingWrongClears()
         val state = _uiState.value
         if (!state.canUseTeaching || !SudokuNativeBridge.isAvailable()) return
         teachingJob?.cancel()

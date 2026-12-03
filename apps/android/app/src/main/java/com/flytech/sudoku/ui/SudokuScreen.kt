@@ -140,7 +140,7 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
     var victoryCelebrationKey by remember { mutableLongStateOf(0L) }
     var victoryPraiseText by remember { mutableStateOf("") }
     var gameOverEncourageText by remember { mutableStateOf("") }
-    val voicePicker = remember { NonRepeatingVoicePicker() }
+    val voicePicker = viewModel.voicePicker
     val latestContext by rememberUpdatedState(localizedContext)
     val latestState by rememberUpdatedState(state)
     val density = LocalDensity.current
@@ -222,13 +222,19 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
         gameOverEncourageText = ""
         feedback.stopVoice()
     }
+    var prevSolved by remember { mutableStateOf(state.isSolved) }
+    var prevGameOver by remember { mutableStateOf(state.isGameOver) }
     LaunchedEffect(state.isSolved, state.isGameOver) {
         if (!state.isSolved) {
             victoryCelebrationKey = 0L
+            if (prevSolved) feedback.stopVoice()
         }
         if (!state.isGameOver) {
             gameOverEncourageText = ""
+            if (prevGameOver) feedback.stopVoice()
         }
+        prevSolved = state.isSolved
+        prevGameOver = state.isGameOver
     }
     LaunchedEffect(viewModel, localizedContext) {
         viewModel.uiMessages.collect { resId ->
@@ -538,7 +544,10 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
 
                             AnimatedVisibility(visible = state.isGameOver && dismissGameOver) {
                                 GameOverBanner(
-                                    onRestart = viewModel::restartCurrentPuzzle,
+                                    onRestart = {
+                                        feedback.stopVoice()
+                                        viewModel.restartCurrentPuzzle()
+                                    },
                                     onContinuePractice = viewModel::continueInPracticeMode
                                 )
                             }
@@ -692,7 +701,10 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
 
                         AnimatedVisibility(visible = state.isGameOver && dismissGameOver) {
                             GameOverBanner(
-                                onRestart = viewModel::restartCurrentPuzzle,
+                                onRestart = {
+                                    feedback.stopVoice()
+                                    viewModel.restartCurrentPuzzle()
+                                },
                                 onContinuePractice = viewModel::continueInPracticeMode
                             )
                         }
@@ -811,7 +823,10 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
             currentGameMode = state.preferredFreePlayMode,
             completedDates = state.stats.completedDailyDates,
             onQuickNext = viewModel::startNextPuzzle,
-            onRestart = viewModel::restartCurrentPuzzle,
+            onRestart = {
+                feedback.stopVoice()
+                viewModel.restartCurrentPuzzle()
+            },
             onStartFreeGame = { sz, diff, mode ->
                 viewModel.startNewGame(sz, diff, gameMode = mode)
             },
@@ -877,6 +892,7 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
             encourageText = gameOverEncourageText,
             onRestart = {
                 dismissGameOver = true
+                feedback.stopVoice()
                 viewModel.restartCurrentPuzzle()
             },
             onContinuePractice = {
