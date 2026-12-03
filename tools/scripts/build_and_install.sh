@@ -117,6 +117,15 @@ if [[ -n "$DEVICE_ABI" ]]; then
 fi
 
 echo "==> Installing $APK_PATH to device $SERIAL..."
-adb -s "$SERIAL" install -r "$APK_PATH"
+if INSTALL_OUTPUT="$(adb -s "$SERIAL" install -r "$APK_PATH" 2>&1)"; then
+  printf '%s\n' "$INSTALL_OUTPUT"
+elif [[ "$INSTALL_OUTPUT" == *"INSTALL_FAILED_UPDATE_INCOMPATIBLE"* ]]; then
+  echo "==> Signature mismatch detected (e.g. Debug vs Release). Uninstalling com.flytech.sudoku and retrying..."
+  adb -s "$SERIAL" uninstall com.flytech.sudoku
+  adb -s "$SERIAL" install -r "$APK_PATH"
+else
+  printf '%s\n' "$INSTALL_OUTPUT" >&2
+  exit 1
+fi
 echo "==> Launching com.flytech.sudoku/.MainActivity..."
 adb -s "$SERIAL" shell am start -n com.flytech.sudoku/.MainActivity
