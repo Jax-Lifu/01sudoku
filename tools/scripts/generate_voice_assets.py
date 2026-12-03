@@ -7,6 +7,7 @@ with the 4 calibrated ThinkBox voice personas.
 import argparse
 import asyncio
 from pathlib import Path
+import subprocess
 import sys
 
 try:
@@ -83,9 +84,10 @@ async def generate_one(
     text: str,
     force: bool,
 ) -> None:
-    out_path = OUTPUT_DIR / persona_id / f"{clip_id}.mp3"
+    out_path = OUTPUT_DIR / persona_id / f"{clip_id}.webm"
+    tmp_mp3 = OUTPUT_DIR / persona_id / f".{clip_id}.tmp.mp3"
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    if not force and out_path.is_file() and out_path.stat().st_size > 0:
+    if not force and out_path.is_file() and out_path.stat().st_size > 1000:
         return
 
     async with sem:
@@ -98,11 +100,25 @@ async def generate_one(
                     rate=cfg["rate"],
                     pitch=cfg["pitch"],
                 )
-                await comm.save(str(out_path))
-                if out_path.is_file() and out_path.stat().st_size > 0:
+                await comm.save(str(tmp_mp3))
+                if not tmp_mp3.is_file() or tmp_mp3.stat().st_size == 0:
+                    raise RuntimeError(f"Empty TTS output file: {tmp_mp3}")
+                await asyncio.to_thread(
+                    subprocess.run,
+                    [
+                        "ffmpeg", "-y", "-v", "error", "-i", str(tmp_mp3),
+                        "-af", "silenceremove=start_periods=1:start_silence=0.04:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_silence=0.06:start_threshold=-45dB,areverse",
+                        "-c:a", "libopus", "-b:a", "18k", "-ac", "1", "-ar", "24000", "-application", "voip",
+                        str(out_path),
+                    ],
+                    check=True,
+                )
+                tmp_mp3.unlink(missing_ok=True)
+                if out_path.is_file() and out_path.stat().st_size > 1000:
                     return
-                raise RuntimeError(f"Empty output file: {out_path}")
+                raise RuntimeError(f"Invalid Opus output file: {out_path}")
             except Exception as err:
+                tmp_mp3.unlink(missing_ok=True)
                 last_err = err
                 if attempt < 3:
                     await asyncio.sleep(0.8 * attempt)
@@ -117,12 +133,12 @@ async def main_async(force: bool) -> None:
         for clip_id, text in CLIPS.items()
     ]
     await asyncio.gather(*tasks)
-    total = sum(1 for p in OUTPUT_DIR.rglob("*.mp3") if p.stat().st_size > 0)
-    print(f"Verified {total} non-empty voice MP3 assets under {OUTPUT_DIR}")
+    total = sum(1 for p in OUTPUT_DIR.rglob("*.webm") if p.stat().st_size > 1000)
+    print(f"Verified {total} Opus WebM voice assets under {OUTPUT_DIR}")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate neural voice MP3 assets for 01sudoku.")
+    parser = argparse.ArgumentParser(description="Generate neural Opus WebM voice assets for 01sudoku.")
     parser.add_argument("--force", action="store_true", help="Regenerate all files even if they already exist.")
     args = parser.parse_args()
     asyncio.run(main_async(force=args.force))

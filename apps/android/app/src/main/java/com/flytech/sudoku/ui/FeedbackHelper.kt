@@ -591,7 +591,7 @@ class FeedbackController internal constructor(
     ) {
         if (!canPlaySound()) return
         if (locale.language.equals("zh", ignoreCase = true)) {
-            voiceSpeaker?.playAssetDelayed("audio/voice/${persona.assetDir}/$clipId.mp3", delayMs)
+            voiceSpeaker?.playAssetDelayed("audio/voice/${persona.assetDir}/$clipId.webm", delayMs)
         } else {
             voiceSpeaker?.speakDelayed(text, locale, delayMs)
         }

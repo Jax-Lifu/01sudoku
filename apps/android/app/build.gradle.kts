@@ -81,7 +81,7 @@ android {
     }
 
     androidResources {
-        noCompress += "mp3"
+        noCompress += "webm"
     }
 
     packaging {
