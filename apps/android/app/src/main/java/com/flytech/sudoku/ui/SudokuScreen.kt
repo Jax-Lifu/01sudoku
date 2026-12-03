@@ -3,6 +3,8 @@ package com.flytech.sudoku.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -62,10 +64,12 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -97,19 +101,24 @@ import com.flytech.sudoku.ui.components.GameOverDialog
 import com.flytech.sudoku.ui.components.NumberPad
 import com.flytech.sudoku.ui.components.PlayHubDialog
 import com.flytech.sudoku.ui.components.PlayHubTab
+import com.flytech.sudoku.ui.components.ScreenErrorOverlay
 import com.flytech.sudoku.ui.components.SettingsDialog
 import com.flytech.sudoku.ui.components.StatsDialog
 import com.flytech.sudoku.ui.components.SudokuBoard
 import com.flytech.sudoku.ui.components.TeachingOverlayCard
+import com.flytech.sudoku.ui.components.VictoryCelebrationOverlay
 import com.flytech.sudoku.ui.components.VictoryDialog
 import com.flytech.sudoku.ui.components.formatDuration
 import com.flytech.sudoku.ui.theme.LocalSudokuColors
 import com.flytech.sudoku.ui.theme.SudokuBoardColors
 import com.flytech.sudoku.viewmodel.BoardVisualEffect
+import com.flytech.sudoku.viewmodel.FeedbackEvent
 import com.flytech.sudoku.viewmodel.SudokuUiState
 import com.flytech.sudoku.viewmodel.SudokuViewModel
 import kotlinx.coroutines.delay
+import kotlin.math.PI
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -125,10 +134,100 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
     var activeVisualEffect by remember { mutableStateOf<BoardVisualEffect?>(null) }
     var completedPulseDigit by remember { mutableStateOf<Int?>(null) }
     var completedPulseKey by remember { mutableLongStateOf(0L) }
+    var errorFeedbackKey by remember { mutableLongStateOf(0L) }
+    var errorIsGameOver by remember { mutableStateOf(false) }
+    var screenShakeOffsetPx by remember { mutableFloatStateOf(0f) }
+    var victoryCelebrationKey by remember { mutableLongStateOf(0L) }
+    var victoryPraiseText by remember { mutableStateOf("") }
+    var gameOverEncourageText by remember { mutableStateOf("") }
+    val voicePicker = remember { NonRepeatingVoicePicker() }
+    val latestContext by rememberUpdatedState(localizedContext)
+    val latestState by rememberUpdatedState(state)
+    val density = LocalDensity.current
 
     LaunchedEffect(viewModel, feedback) {
         viewModel.feedbackEvents.collect { event ->
             feedback.onFeedbackEvent(event)
+            val current = latestState
+            val ctx = latestContext
+            val locale = ctx.resources.configuration.locales[0]
+            when (event) {
+                FeedbackEvent.WRONG -> {
+                    errorIsGameOver = false
+                    errorFeedbackKey++
+                    val line = voicePicker.next("wrong", VoiceFeedbackCatalog.wrongPool())
+                    val encourage = ctx.getString(line.textRes)
+                    feedback.speakWrongEncouragement(
+                        persona = current.voicePersona,
+                        clipId = line.clipId,
+                        text = encourage,
+                        locale = locale
+                    )
+                }
+                FeedbackEvent.GAME_OVER -> {
+                    errorIsGameOver = true
+                    errorFeedbackKey++
+                    val line = voicePicker.next("gameover", VoiceFeedbackCatalog.gameOverPool())
+                    val encourage = ctx.getString(line.textRes)
+                    gameOverEncourageText = encourage
+                    feedback.speakFeedbackVoice(
+                        persona = current.voicePersona,
+                        clipId = line.clipId,
+                        text = encourage,
+                        locale = locale,
+                        delayMs = 300L
+                    )
+                }
+                FeedbackEvent.VICTORY -> {
+                    val isPerfect = current.mistakes == 0
+                    val poolKey = "victory_${current.difficulty.name}_$isPerfect"
+                    val line = voicePicker.next(
+                        poolKey = poolKey,
+                        pool = VoiceFeedbackCatalog.victoryPool(current.difficulty, isPerfect)
+                    )
+                    val praise = ctx.getString(line.textRes)
+                    victoryPraiseText = praise
+                    victoryCelebrationKey++
+                    feedback.speakFeedbackVoice(
+                        persona = current.voicePersona,
+                        clipId = line.clipId,
+                        text = praise,
+                        locale = locale,
+                        delayMs = 320L
+                    )
+                }
+                else -> Unit
+            }
+        }
+    }
+    LaunchedEffect(errorFeedbackKey) {
+        if (errorFeedbackKey <= 0L) return@LaunchedEffect
+        val maxAmpPx = with(density) { (if (errorIsGameOver) 10.dp else 6.dp).toPx() }
+        val durationMs = if (errorIsGameOver) 520 else 360
+        val cycles = if (errorIsGameOver) 5.0 else 3.5
+        try {
+            animate(
+                initialValue = 0f,
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = durationMs, easing = LinearEasing)
+            ) { t, _ ->
+                screenShakeOffsetPx = (sin(t * 2.0 * PI * cycles) * (1f - t) * maxAmpPx).toFloat()
+            }
+        } finally {
+            screenShakeOffsetPx = 0f
+        }
+    }
+    LaunchedEffect(state.seed) {
+        victoryCelebrationKey = 0L
+        gameOverEncourageText = ""
+        feedback.stopVoice()
+    }
+    LaunchedEffect(state.isSolved, state.isGameOver) {
+        if (!state.isSolved) {
+            victoryCelebrationKey = 0L
+        }
+        if (!state.isGameOver) {
+            gameOverEncourageText = ""
         }
     }
     LaunchedEffect(viewModel, localizedContext) {
@@ -145,7 +244,6 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
             }
         }
     }
-    val density = LocalDensity.current
     val dragTargetOffsetPx = with(density) { 36.dp.toPx() }
     val ghostRadiusPx = with(density) { 26.dp.toPx() }
 
@@ -161,7 +259,7 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
         if (!state.isSolved) {
             victoryDialogReady = false
         } else if (!victoryDialogReady) {
-            delay(550L)
+            delay(1150L)
             victoryDialogReady = true
         }
     }
@@ -170,7 +268,7 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
         if (!state.isGameOver) {
             gameOverDialogReady = false
         } else if (!gameOverDialogReady) {
-            delay(420L)
+            delay(620L)
             gameOverDialogReady = true
         }
     }
@@ -246,6 +344,9 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
         }
 
         Scaffold(
+            modifier = Modifier.graphicsLayer {
+                translationX = screenShakeOffsetPx
+            },
             containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets.safeDrawing,
             snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -687,6 +788,17 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
                 }
             }
         }
+
+        ScreenErrorOverlay(
+            triggerKey = errorFeedbackKey,
+            isGameOver = errorIsGameOver
+        )
+
+        VictoryCelebrationOverlay(
+            celebrationKey = victoryCelebrationKey,
+            praiseText = victoryPraiseText,
+            isPerfect = state.mistakes == 0
+        )
     }
 
     val initialTab = activePlayHubTab
@@ -719,6 +831,7 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
             oneTapFinishEnabled = state.oneTapFinishEnabled,
             soundEnabled = state.soundEnabled,
             hapticEnabled = state.hapticEnabled,
+            voicePersona = state.voicePersona,
             highlightMode = state.highlightMode,
             engineVersion = state.engineVersion,
             onThemeChange = viewModel::setThemeMode,
@@ -727,8 +840,24 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
             onOneTapFinishChange = viewModel::toggleOneTapFinish,
             onSoundChange = viewModel::toggleSoundEnabled,
             onHapticChange = viewModel::toggleHapticEnabled,
+            onVoicePersonaChange = { persona ->
+                viewModel.setVoicePersona(persona)
+                val line = voicePicker.next(
+                    poolKey = "preview_${persona.name}",
+                    pool = VoiceFeedbackCatalog.previewPool()
+                )
+                feedback.previewVoicePersona(
+                    persona = persona,
+                    clipId = line.clipId,
+                    locale = localizedContext.resources.configuration.locales[0],
+                    fallbackText = localizedContext.getString(line.textRes)
+                )
+            },
             onHighlightModeChange = viewModel::setHighlightMode,
-            onDismiss = { showSettingsDialog = false }
+            onDismiss = {
+                feedback.stopVoice()
+                showSettingsDialog = false
+            }
         )
     }
 
@@ -745,6 +874,7 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
             mistakes = state.mistakes,
             maxMistakes = state.maxMistakes ?: SudokuViewModel.CHALLENGE_MAX_MISTAKES,
             isDaily = state.isDaily,
+            encourageText = gameOverEncourageText,
             onRestart = {
                 dismissGameOver = true
                 viewModel.restartCurrentPuzzle()
@@ -764,6 +894,7 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
             elapsedSeconds = state.elapsedSeconds,
             mistakes = state.mistakes,
             hintsUsed = state.hintsUsed,
+            praiseText = victoryPraiseText,
             onNextPuzzle = {
                 dismissVictory = true
                 viewModel.startNextPuzzle()

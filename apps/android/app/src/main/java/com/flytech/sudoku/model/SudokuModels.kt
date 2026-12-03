@@ -87,6 +87,16 @@ enum class AppLanguage(val tag: String?, @StringRes val labelRes: Int) {
     JA("ja", R.string.lang_ja)
 }
 
+enum class VoicePersona(
+    @StringRes val labelRes: Int,
+    val assetDir: String
+) {
+    DOUBAO_CANCAN(R.string.voice_doubao_cancan, "doubao_cancan"),
+    SUN_SPARK(R.string.voice_sun_spark, "sun_spark"),
+    WARM_STORYTELLER(R.string.voice_warm_storyteller, "warm_storyteller"),
+    EXPLORER_GUIDE(R.string.voice_explorer_guide, "explorer_guide")
+}
+
 @Serializable
 data class GamePayload(
     val size: Int,
@@ -241,13 +251,14 @@ data class GameStats(
 @Serializable
 data class UserPreferences(
     val threeColorAssistEnabled: Boolean = true,
-    val highlightModeName: String = HighlightMode.MIXED.name,
+    val highlightModeName: String = HighlightMode.THREE_COLOR.name,
     val autoCheckMistakes: Boolean = true,
-    val oneTapFinishEnabled: Boolean = true,
+    val oneTapFinishEnabled: Boolean = false,
     val soundEnabled: Boolean = true,
     val hapticEnabled: Boolean = true,
     val themeModeName: String = AppThemeMode.LIGHT.name,
     val inputModeName: String = InputMode.CELL_FIRST.name,
     val languageName: String = AppLanguage.SYSTEM.name,
-    val gameModeName: String = GameMode.PRACTICE.name
+    val gameModeName: String = GameMode.PRACTICE.name,
+    val voicePersonaName: String = VoicePersona.DOUBAO_CANCAN.name
 )

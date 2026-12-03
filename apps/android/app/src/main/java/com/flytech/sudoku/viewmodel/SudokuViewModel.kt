@@ -21,6 +21,7 @@ import com.flytech.sudoku.model.SudokuRules
 import com.flytech.sudoku.model.TeachingAction
 import com.flytech.sudoku.model.TeachingStep
 import com.flytech.sudoku.model.UserPreferences
+import com.flytech.sudoku.model.VoicePersona
 import com.flytech.sudoku.nativebridge.SudokuNativeBridge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -45,7 +46,9 @@ data class BoardSnapshot(
 
 enum class FeedbackEvent {
     CORRECT,
+    UNIT_COMPLETE,
     WRONG,
+    GAME_OVER,
     NOTE,
     REJECTED,
     VICTORY
@@ -97,13 +100,14 @@ data class SudokuUiState(
     val inputMode: InputMode = InputMode.CELL_FIRST,
     val isNotesMode: Boolean = false,
     val notesVisible: Boolean = true,
-    val highlightMode: HighlightMode = HighlightMode.MIXED,
+    val highlightMode: HighlightMode = HighlightMode.THREE_COLOR,
     val gameMode: GameMode = GameMode.PRACTICE,
     val preferredFreePlayMode: GameMode = GameMode.PRACTICE,
     val autoCheckMistakes: Boolean = true,
-    val oneTapFinishEnabled: Boolean = true,
+    val oneTapFinishEnabled: Boolean = false,
     val soundEnabled: Boolean = true,
     val hapticEnabled: Boolean = true,
+    val voicePersona: VoicePersona = VoicePersona.DOUBAO_CANCAN,
     val themeMode: AppThemeMode = AppThemeMode.LIGHT,
     val language: AppLanguage = AppLanguage.SYSTEM,
     val remainingCounts: List<Int> = emptyList(),
@@ -165,6 +169,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
     companion object {
         const val CHALLENGE_MAX_MISTAKES = SudokuRules.CHALLENGE_MAX_MISTAKES
         const val DAILY_SIZE = SudokuRules.DAILY_SIZE
+        const val WRONG_AUTO_CLEAR_DELAY_MS = 1000L
     }
 
     private val storage = GameStorage(application.applicationContext)
@@ -188,6 +193,16 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
     private var autoFinishJob: Job? = null
     private var teachingJob: Job? = null
     private var newGameJob: Job? = null
+    private val wrongAutoClearJobs = mutableMapOf<Int, Job>()
+
+    private fun cancelWrongAutoClear(cellIndex: Int? = null) {
+        if (cellIndex != null) {
+            wrongAutoClearJobs.remove(cellIndex)?.cancel()
+        } else {
+            wrongAutoClearJobs.values.forEach { it.cancel() }
+            wrongAutoClearJobs.clear()
+        }
+    }
 
     init {
         val prefs = storage.loadPreferences()
@@ -195,11 +210,13 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         val theme = runCatching { AppThemeMode.valueOf(prefs.themeModeName) }.getOrDefault(AppThemeMode.LIGHT)
         val inputMode = runCatching { InputMode.valueOf(prefs.inputModeName) }.getOrDefault(InputMode.CELL_FIRST)
         val highlightMode = runCatching { HighlightMode.valueOf(prefs.highlightModeName) }
-            .getOrDefault(HighlightMode.MIXED)
+            .getOrDefault(HighlightMode.THREE_COLOR)
         val language = runCatching { AppLanguage.valueOf(prefs.languageName) }
             .getOrDefault(AppLanguage.SYSTEM)
         val preferredMode = runCatching { GameMode.valueOf(prefs.gameModeName) }
             .getOrDefault(GameMode.PRACTICE)
+        val voicePersona = runCatching { VoicePersona.valueOf(prefs.voicePersonaName) }
+            .getOrDefault(VoicePersona.DOUBAO_CANCAN)
         _uiState.update {
             it.copy(
                 highlightMode = highlightMode,
@@ -209,6 +226,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                 oneTapFinishEnabled = prefs.oneTapFinishEnabled,
                 soundEnabled = prefs.soundEnabled,
                 hapticEnabled = prefs.hapticEnabled,
+                voicePersona = voicePersona,
                 themeMode = theme,
                 language = language,
                 inputMode = inputMode,
@@ -233,6 +251,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun restoreSavedGame(saved: SavedGameState) {
+        cancelWrongAutoClear()
         autoFinishJob?.cancel()
         undoStack.clear()
         redoStack.clear()
@@ -314,6 +333,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         validationJob?.cancel()
         autoFinishJob?.cancel()
         teachingJob?.cancel()
+        cancelWrongAutoClear()
         _uiState.update {
             it.copy(
                 isLoading = true,
@@ -356,6 +376,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
     fun restartCurrentPuzzle() {
         val state = _uiState.value
         if (state.isLoading || state.givens.isEmpty()) return
+        cancelWrongAutoClear()
         autoFinishJob?.cancel()
         undoStack.clear()
         redoStack.clear()
@@ -434,6 +455,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
     ) {
         val previous = _uiState.value
         val stats = statsAfterLeaving(previous)
+        cancelWrongAutoClear()
         autoFinishJob?.cancel()
         undoStack.clear()
         redoStack.clear()
@@ -663,6 +685,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
             _visualEffects.tryEmit(BoardVisualEffect.RejectedAction(nextEffectId(), index))
             return
         }
+        cancelWrongAutoClear(index)
 
         val newValues = state.values.toMutableList()
         val newNotes = state.notes.toMutableList()
@@ -724,9 +747,22 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                 clearFocus = true
             )
             val boardCompleted = newValues.indices.all { newValues[it] == state.solution[it] }
-            _feedbackEvents.tryEmit(if (boardCompleted) FeedbackEvent.VICTORY else FeedbackEvent.CORRECT)
-            emitCorrectVisualEffect(state, newValues, index, nextVal, boardCompleted)
+            val completedAnyUnitOrDigit = emitCorrectVisualEffect(
+                state,
+                newValues,
+                index,
+                nextVal,
+                boardCompleted
+            )
+            _feedbackEvents.tryEmit(
+                when {
+                    boardCompleted -> FeedbackEvent.VICTORY
+                    completedAnyUnitOrDigit -> FeedbackEvent.UNIT_COMPLETE
+                    else -> FeedbackEvent.CORRECT
+                }
+            )
         } else {
+            val prevNotesMask = state.notes[index]
             val nextMistakes = if (isMistake) state.mistakes + 1 else state.mistakes
             val hitLimit = isMistake && state.maxMistakes != null && nextMistakes >= state.maxMistakes!!
             pushUndo(state)
@@ -740,6 +776,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
             }
             if (hitLimit) {
                 timerJob?.cancel()
+                cancelWrongAutoClear()
                 _uiState.update {
                     it.copy(
                         isGameOver = true,
@@ -754,9 +791,45 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                 incrementMistake = isMistake,
                 clearFocus = hitLimit
             )
-            _feedbackEvents.tryEmit(if (isMistake) FeedbackEvent.WRONG else FeedbackEvent.NOTE)
+            _feedbackEvents.tryEmit(
+                when {
+                    hitLimit -> FeedbackEvent.GAME_OVER
+                    isMistake -> FeedbackEvent.WRONG
+                    else -> FeedbackEvent.NOTE
+                }
+            )
             if (isMistake) {
                 _visualEffects.tryEmit(BoardVisualEffect.WrongPlacement(nextEffectId(), index))
+                if (!hitLimit) {
+                    val puzzleSeed = state.seed
+                    wrongAutoClearJobs[index] = viewModelScope.launch {
+                        delay(WRONG_AUTO_CLEAR_DELAY_MS)
+                        if (_uiState.value.isPaused) uiState.first { !it.isPaused }
+                        wrongAutoClearJobs.remove(index)
+                        val latest = _uiState.value
+                        if (latest.seed != puzzleSeed ||
+                            !latest.effectiveAutoCheck ||
+                            latest.isSolved ||
+                            latest.isGameOver ||
+                            latest.isAutoFinishing ||
+                            latest.values.getOrNull(index) != nextVal
+                        ) {
+                            return@launch
+                        }
+                        val clearedValues = latest.values.toMutableList().apply { this[index] = 0 }
+                        val clearedNotes = latest.notes.toMutableList().apply { this[index] = prevNotesMask }
+                        val expectedPrev = BoardSnapshot(clearedValues, clearedNotes)
+                        if (undoStack.lastOrNull() == expectedPrev) {
+                            undoStack.removeLast()
+                        }
+                        updateBoardState(
+                            newValues = clearedValues,
+                            newNotes = clearedNotes,
+                            incrementMistake = false,
+                            keepStacks = true
+                        )
+                    }
+                }
             }
             if (hitLimit) {
                 val resetStats = storage.resetStreak(clearGame = true)
@@ -777,6 +850,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         }
         if (state.values[idx] == 0 && state.notes[idx] == 0) return
 
+        cancelWrongAutoClear(idx)
         pushUndo(state)
         val newValues = state.values.toMutableList()
         val newNotes = state.notes.toMutableList()
@@ -791,6 +865,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         val current = _uiState.value
         if (current.isSolved || current.isGameOver || current.isAutoFinishing) return
         val prev = undoStack.removeLastOrNull() ?: return
+        cancelWrongAutoClear()
         val restored = preserveLockedCells(current, prev)
         redoStack.addLast(BoardSnapshot(current.values, current.notes))
         updateBoardState(restored.values, restored.notes, incrementMistake = false, keepStacks = true)
@@ -801,6 +876,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         val current = _uiState.value
         if (current.isSolved || current.isGameOver || current.isAutoFinishing) return
         val next = redoStack.removeLastOrNull() ?: return
+        cancelWrongAutoClear()
         val restored = preserveLockedCells(current, next)
         undoStack.addLast(BoardSnapshot(current.values, current.notes))
         updateBoardState(restored.values, restored.notes, incrementMistake = false, keepStacks = true)
@@ -837,6 +913,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun toggleAutoCheckMistakes(enabled: Boolean) {
+        cancelWrongAutoClear()
         dismissTeachingStep()
         _uiState.update { it.copy(autoCheckMistakes = enabled, fullBoardHasErrors = false, wrongIndices = emptySet()) }
         refreshBoardValidation()
@@ -884,6 +961,7 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         if (!state.oneTapFinishEnabled || state.isSolved || state.isGameOver || state.isLoading || state.isAutoFinishing) return
         if (state.autoFinishSteps.isEmpty()) return
 
+        cancelWrongAutoClear()
         validationJob?.cancel()
         autoFinishJob?.cancel()
         _uiState.update {
@@ -942,6 +1020,11 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
 
     fun toggleSoundEnabled(enabled: Boolean) {
         _uiState.update { it.copy(soundEnabled = enabled) }
+        saveUserPrefs()
+    }
+
+    fun setVoicePersona(persona: VoicePersona) {
+        _uiState.update { it.copy(voicePersona = persona) }
         saveUserPrefs()
     }
 
@@ -1132,13 +1215,13 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
         placedIndex: Int,
         digit: Int,
         boardCompleted: Boolean
-    ) {
+    ): Boolean {
         if (boardCompleted) {
             _visualEffects.tryEmit(BoardVisualEffect.PuzzleSolved(nextEffectId(), placedIndex))
-            return
+            return true
         }
         val n = state.size
-        if (n <= 0 || state.regions.size != n * n) return
+        if (n <= 0 || state.regions.size != n * n) return false
         val row = placedIndex / n
         val col = placedIndex % n
         val region = state.regions[placedIndex]
@@ -1169,6 +1252,10 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
                 completedDigit = completedDigit
             )
         )
+        return completedRow != null ||
+            completedCol != null ||
+            completedRegion != null ||
+            completedDigit != null
     }
 
     private fun pushUndo(state: SudokuUiState) {
@@ -1402,7 +1489,8 @@ class SudokuViewModel(application: Application) : AndroidViewModel(application) 
             themeModeName = s.themeMode.name,
             inputModeName = s.inputMode.name,
             languageName = s.language.name,
-            gameModeName = s.preferredFreePlayMode.name
+            gameModeName = s.preferredFreePlayMode.name,
+            voicePersonaName = s.voicePersona.name
         )
         storage.savePreferences(prefs)
     }

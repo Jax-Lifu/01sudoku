@@ -90,7 +90,7 @@ fun SudokuBoard(
                     activeEffect.completedRegion != null
                 if (hasUnit) 680 else 540
             }
-            is BoardVisualEffect.WrongPlacement -> 420
+            is BoardVisualEffect.WrongPlacement -> 1000
             is BoardVisualEffect.RejectedAction -> 260
             is BoardVisualEffect.PuzzleSolved -> 950
         }
@@ -303,10 +303,19 @@ fun SudokuBoard(
                                             }
                                             is BoardVisualEffect.WrongPlacement -> {
                                                 if (idx == activeEffect.cellIndex) {
-                                                    translationX = (sin(t * 6.0 * PI) * (1f - t) * wrongShakePx).toFloat()
-                                                    val s = 1f + (0.08f * sin(t * PI) * (1f - t)).toFloat()
-                                                    scaleX = s
-                                                    scaleY = s
+                                                    if (t < 0.42f) {
+                                                        val localT = (t / 0.42f).coerceIn(0f, 1f)
+                                                        translationX = (sin(localT * 6.0 * PI) * (1f - localT) * wrongShakePx).toFloat()
+                                                        val s = 1f + (0.08f * sin(localT * PI) * (1f - localT)).toFloat()
+                                                        scaleX = s
+                                                        scaleY = s
+                                                    } else if (t > 0.72f && !state.isGameOver && state.effectiveAutoCheck) {
+                                                        val fadeT = ((t - 0.72f) / 0.28f).coerceIn(0f, 1f)
+                                                        alpha = 1f - fadeT
+                                                        val s = 1f - 0.18f * fadeT
+                                                        scaleX = s
+                                                        scaleY = s
+                                                    }
                                                 }
                                             }
                                             is BoardVisualEffect.RejectedAction -> {
@@ -549,13 +558,18 @@ fun SudokuBoard(
                             val r = idx / n
                             val c = idx % n
                             val cellTopLeft = Offset(c * cellSize, r * cellSize)
+                            val intensity = when {
+                                t < 0.42f -> 1f
+                                state.isGameOver -> 1f - ((t - 0.42f) / 0.58f) * 0.45f
+                                else -> (1f - ((t - 0.42f) / 0.58f)).coerceIn(0f, 1f)
+                            }
                             drawRect(
-                                color = colors.conflictText.copy(alpha = 0.34f * (1f - t)),
+                                color = colors.conflictText.copy(alpha = 0.34f * intensity),
                                 topLeft = cellTopLeft,
                                 size = Size(cellSize, cellSize)
                             )
                             drawRect(
-                                color = colors.conflictText.copy(alpha = 0.90f * (1f - t * 0.85f)),
+                                color = colors.conflictText.copy(alpha = 0.90f * intensity),
                                 topLeft = Offset(cellTopLeft.x + 1.5f, cellTopLeft.y + 1.5f),
                                 size = Size(cellSize - 3f, cellSize - 3f),
                                 style = Stroke(width = 3.dp.toPx())

@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Celebration
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -77,6 +78,7 @@ import com.flytech.sudoku.model.GameMode
 import com.flytech.sudoku.model.GameStats
 import com.flytech.sudoku.model.HighlightMode
 import com.flytech.sudoku.model.SudokuRules
+import com.flytech.sudoku.model.VoicePersona
 import java.util.Calendar
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -248,7 +250,7 @@ fun PlayHubDialog(
                             onQuickNext()
                             onDismiss()
                         },
-                        modifier = Modifier.weight(1.25f).height(if (isCompactHeight) 38.dp else 42.dp),
+                        modifier = Modifier.weight(1f).height(if (isCompactHeight) 38.dp else 42.dp),
                         shape = RoundedCornerShape(10.dp)
                     ) {
                         Icon(
@@ -951,6 +953,7 @@ fun SettingsDialog(
     oneTapFinishEnabled: Boolean,
     soundEnabled: Boolean,
     hapticEnabled: Boolean,
+    voicePersona: VoicePersona,
     highlightMode: HighlightMode,
     engineVersion: String,
     onThemeChange: (AppThemeMode) -> Unit,
@@ -959,6 +962,7 @@ fun SettingsDialog(
     onOneTapFinishChange: (Boolean) -> Unit,
     onSoundChange: (Boolean) -> Unit,
     onHapticChange: (Boolean) -> Unit,
+    onVoicePersonaChange: (VoicePersona) -> Unit,
     onHighlightModeChange: (HighlightMode) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1067,6 +1071,33 @@ fun SettingsDialog(
                     compact = isCompactHeight,
                     onCheckedChange = onSoundChange
                 )
+
+                Column(
+                    modifier = Modifier.alpha(if (soundEnabled) 1f else 0.55f),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_voice_persona),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    VoicePersona.entries.chunked(2).forEach { rowPersonas ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowPersonas.forEach { persona ->
+                                OptionPill(
+                                    label = stringResource(persona.labelRes),
+                                    selected = voicePersona == persona,
+                                    onClick = { onVoicePersonaChange(persona) },
+                                    modifier = Modifier.weight(1f),
+                                    height = pillHeight
+                                )
+                            }
+                        }
+                    }
+                }
 
                 SettingsSwitchCard(
                     title = stringResource(R.string.settings_haptic_feedback),
@@ -1313,18 +1344,52 @@ fun VictoryDialog(
     elapsedSeconds: Long,
     mistakes: Int,
     hintsUsed: Int,
+    praiseText: String = "",
     onNextPuzzle: () -> Unit,
     onChangeMode: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val resolvedPraise = praiseText.ifBlank { stringResource(R.string.victory_praise_1) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.victory_title), fontWeight = FontWeight.Bold) },
+        icon = {
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Celebration,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+        },
+        title = {
+            Text(
+                text = stringResource(R.string.victory_title),
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                Text(
+                    text = resolvedPraise,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     stringResource(
                         R.string.victory_summary,
@@ -1369,6 +1434,7 @@ fun GameOverDialog(
     mistakes: Int,
     maxMistakes: Int,
     isDaily: Boolean,
+    encourageText: String = "",
     onRestart: () -> Unit,
     onContinuePractice: () -> Unit,
     onDismiss: () -> Unit
@@ -1388,6 +1454,14 @@ fun GameOverDialog(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(stringResource(R.string.game_over_message))
+                if (encourageText.isNotBlank()) {
+                    Text(
+                        text = encourageText,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
                 if (isDaily) {
                     Text(
                         text = stringResource(R.string.game_over_daily_forfeit_note),

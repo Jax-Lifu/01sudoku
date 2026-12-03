@@ -149,7 +149,7 @@ class GameLifecycleTest {
     }
 
     @Test fun pausedAutoFinishResumesAfterRestoreAndCelebratesOnce() {
-        storage.savePreferences(UserPreferences(autoCheckMistakes = false))
+        storage.savePreferences(UserPreferences(autoCheckMistakes = false, oneTapFinishEnabled = true))
         val base = almostSolved()
         val values = base.solution.toMutableList().apply {
             for (i in listOf(0, 5, 10, 15)) this[i] = 0

@@ -6,19 +6,25 @@ import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioTrack
+import android.media.MediaPlayer
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.speech.tts.TextToSpeech
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import com.flytech.sudoku.model.VoicePersona
 import com.flytech.sudoku.viewmodel.FeedbackEvent
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
@@ -33,7 +39,10 @@ private enum class HapticKind {
     PICKUP,
     TICK,
     CONFIRM,
+    UNIT_COMPLETE,
     REJECT,
+    WRONG,
+    GAME_OVER,
     VICTORY
 }
 
@@ -41,7 +50,10 @@ private enum class SoundClip {
     PICKUP,
     NOTE,
     CORRECT,
+    UNIT_COMPLETE,
     REJECT,
+    WRONG,
+    GAME_OVER,
     VICTORY
 }
 
@@ -51,7 +63,10 @@ private data class ToneSegment(
     val startFreqHz: Double,
     val endFreqHz: Double,
     val amplitude: Double,
-    val harmonicMix: Double = 0.15
+    val harmonicMix: Double = 0.15,
+    val thirdHarmonicMix: Double = 0.0,
+    val noiseMix: Double = 0.0,
+    val decayRate: Double = 4.2
 )
 
 private class SoundEngine {
@@ -62,6 +77,7 @@ private class SoundEngine {
     private val tracks = ConcurrentHashMap<SoundClip, AudioTrack>()
     private val clipDurationsMs = ConcurrentHashMap<SoundClip, Long>()
     private val pendingStops = ConcurrentHashMap<SoundClip, ScheduledFuture<*>>()
+
     @Volatile
     private var released = false
 
@@ -76,23 +92,45 @@ private class SoundEngine {
     private fun buildClips() {
         val defs = mapOf(
             SoundClip.PICKUP to listOf(
-                ToneSegment(0f, 24f, 540.0, 780.0, 0.28, 0.12)
+                ToneSegment(0f, 24f, 380.0, 540.0, 0.20, 0.10, decayRate = 6.0)
             ),
             SoundClip.NOTE to listOf(
-                ToneSegment(0f, 26f, 880.0, 820.0, 0.24, 0.18)
+                ToneSegment(0f, 22f, 460.0, 390.0, 0.17, 0.12, decayRate = 7.0)
             ),
             SoundClip.CORRECT to listOf(
-                ToneSegment(0f, 65f, 987.77, 987.77, 0.30, 0.14),
-                ToneSegment(42f, 98f, 1318.51, 1318.51, 0.34, 0.16)
+                ToneSegment(0f, 95f, 648.0, 659.25, 0.27, 0.14, thirdHarmonicMix = 0.04, decayRate = 5.5)
+            ),
+            SoundClip.UNIT_COMPLETE to listOf(
+                ToneSegment(0f, 95f, 523.25, 523.25, 0.24, 0.14, decayRate = 4.5),
+                ToneSegment(62f, 105f, 659.25, 659.25, 0.28, 0.14, decayRate = 4.2),
+                ToneSegment(124f, 150f, 783.99, 783.99, 0.32, 0.16, decayRate = 3.8)
             ),
             SoundClip.REJECT to listOf(
-                ToneSegment(0f, 50f, 215.0, 185.0, 0.34, 0.25),
-                ToneSegment(60f, 62f, 175.0, 145.0, 0.34, 0.25)
+                ToneSegment(0f, 46f, 220.0, 175.0, 0.22, 0.18, decayRate = 6.5)
+            ),
+            SoundClip.WRONG to listOf(
+                ToneSegment(0f, 75f, 250.0, 215.0, 0.35, 0.24, thirdHarmonicMix = 0.10, decayRate = 3.8),
+                ToneSegment(72f, 105f, 190.0, 155.0, 0.38, 0.26, thirdHarmonicMix = 0.12, decayRate = 3.6)
+            ),
+            SoundClip.GAME_OVER to listOf(
+                ToneSegment(0f, 150f, 329.63, 318.0, 0.32, 0.20, thirdHarmonicMix = 0.08, decayRate = 3.2),
+                ToneSegment(140f, 160f, 261.63, 250.0, 0.34, 0.22, thirdHarmonicMix = 0.10, decayRate = 3.0),
+                ToneSegment(285f, 240f, 196.0, 172.0, 0.38, 0.24, thirdHarmonicMix = 0.12, decayRate = 2.6)
             ),
             SoundClip.VICTORY to listOf(
-                ToneSegment(0f, 80f, 783.99, 783.99, 0.26, 0.14),
-                ToneSegment(70f, 90f, 987.77, 987.77, 0.30, 0.14),
-                ToneSegment(140f, 150f, 1567.98, 1567.98, 0.34, 0.18)
+                // Rising major fanfare: C5 -> E5 -> G5 -> C6
+                ToneSegment(0f, 130f, 523.25, 523.25, 0.24, 0.14, decayRate = 4.0),
+                ToneSegment(90f, 140f, 659.25, 659.25, 0.26, 0.14, decayRate = 3.8),
+                ToneSegment(180f, 160f, 783.99, 783.99, 0.28, 0.16, decayRate = 3.6),
+                ToneSegment(270f, 420f, 1046.50, 1046.50, 0.30, 0.16, thirdHarmonicMix = 0.06, decayRate = 2.8),
+                // Warm sustain harmony
+                ToneSegment(270f, 380f, 659.25, 659.25, 0.18, 0.12, decayRate = 3.0),
+                ToneSegment(270f, 380f, 783.99, 783.99, 0.18, 0.12, decayRate = 3.0),
+                // Firework pop + shimmer bursts
+                ToneSegment(265f, 55f, 180.0, 90.0, 0.22, 0.10, noiseMix = 0.65, decayRate = 6.5),
+                ToneSegment(285f, 210f, 1567.98, 1567.98, 0.14, 0.10, decayRate = 4.5),
+                ToneSegment(560f, 60f, 210.0, 95.0, 0.20, 0.10, noiseMix = 0.65, decayRate = 6.5),
+                ToneSegment(580f, 340f, 2093.0, 2093.0, 0.15, 0.10, decayRate = 3.8)
             )
         )
 
@@ -132,6 +170,7 @@ private class SoundEngine {
         val totalMs = segments.maxOfOrNull { it.startMs + it.durationMs } ?: 30f
         val totalSamples = ((totalMs / 1000f) * sampleRate).toInt().coerceAtLeast(1)
         val mix = DoubleArray(totalSamples)
+        var noiseSeed = 0x5DEECE66DL
 
         for (seg in segments) {
             val startIdx = ((seg.startMs / 1000f) * sampleRate).toInt().coerceAtLeast(0)
@@ -145,8 +184,18 @@ private class SoundEngine {
                 val freq = seg.startFreqHz + (seg.endFreqHz - seg.startFreqHz) * progress
                 phase += 2.0 * PI * freq / sampleRate
                 val attackEnv = if (i < attackSamples) i.toDouble() / attackSamples.toDouble() else 1.0
-                val decayEnv = exp(-4.2 * progress)
-                val wave = sin(phase) + seg.harmonicMix * sin(phase * 2.0)
+                val decayEnv = exp(-seg.decayRate * progress)
+                val noiseSample = if (seg.noiseMix > 0.0) {
+                    noiseSeed = (noiseSeed * 6364136223846793005L + 1442695040888963407L)
+                    val bits = ((noiseSeed ushr 33) and 0xFFFFL).toDouble() / 32768.0
+                    bits - 1.0
+                } else {
+                    0.0
+                }
+                val wave = sin(phase) +
+                    seg.harmonicMix * sin(phase * 2.0) +
+                    seg.thirdHarmonicMix * sin(phase * 3.0) +
+                    seg.noiseMix * noiseSample
                 mix[idx] += wave * seg.amplitude * attackEnv * decayEnv
             }
         }
@@ -202,24 +251,135 @@ private class SoundEngine {
     }
 }
 
+internal class VictoryVoiceSpeaker(private val appContext: Context) {
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var pendingSpeak: Runnable? = null
+    private var mediaPlayer: MediaPlayer? = null
+
+    @Volatile
+    private var ready = false
+
+    private var tts: TextToSpeech? = null
+
+    init {
+        runCatching {
+            tts = TextToSpeech(appContext) { status ->
+                ready = status == TextToSpeech.SUCCESS
+                if (ready) {
+                    runCatching {
+                        val attrs = AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_GAME)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build()
+                        tts?.setAudioAttributes(attrs)
+                        tts?.setPitch(1.08f)
+                        tts?.setSpeechRate(1.05f)
+                    }
+                }
+            }
+        }
+    }
+
+    fun playAssetDelayed(assetPath: String, delayMs: Long = 320L) {
+        stop()
+        val task = Runnable {
+            runCatching {
+                val afd = appContext.assets.openFd(assetPath)
+                val attrs = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+                val player = MediaPlayer().apply {
+                    setAudioAttributes(attrs)
+                    setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                    setOnCompletionListener { mp ->
+                        runCatching { mp.release() }
+                        if (mediaPlayer === mp) mediaPlayer = null
+                    }
+                    setOnErrorListener { mp, _, _ ->
+                        runCatching { mp.release() }
+                        if (mediaPlayer === mp) mediaPlayer = null
+                        true
+                    }
+                }
+                afd.close()
+                mediaPlayer = player
+                player.prepare()
+                player.start()
+            }.onFailure {
+                runCatching { mediaPlayer?.release() }
+                mediaPlayer = null
+            }
+        }
+        pendingSpeak = task
+        mainHandler.postDelayed(task, delayMs)
+    }
+
+    fun speakDelayed(text: String, locale: Locale, delayMs: Long = 320L) {
+        if (text.isBlank()) return
+        stop()
+        val task = Runnable {
+            if (!ready) return@Runnable
+            val engine = tts ?: return@Runnable
+            runCatching {
+                val langStatus = engine.isLanguageAvailable(locale)
+                if (langStatus >= TextToSpeech.LANG_AVAILABLE) {
+                    engine.language = locale
+                }
+                engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "sudoku_victory_praise")
+            }
+        }
+        pendingSpeak = task
+        mainHandler.postDelayed(task, delayMs)
+    }
+
+    fun stop() {
+        pendingSpeak?.let { mainHandler.removeCallbacks(it) }
+        pendingSpeak = null
+        runCatching {
+            mediaPlayer?.let { mp ->
+                if (mp.isPlaying) mp.stop()
+                mp.release()
+            }
+        }
+        mediaPlayer = null
+        runCatching { tts?.stop() }
+    }
+}
+
 private object SharedSoundEngine {
     val instance: SoundEngine by lazy { SoundEngine() }
+}
+
+private object SharedVoiceSpeaker {
+    @Volatile
+    private var instance: VictoryVoiceSpeaker? = null
+
+    fun ensureInitialized(appContext: Context): VictoryVoiceSpeaker {
+        return instance ?: synchronized(this) {
+            instance ?: VictoryVoiceSpeaker(appContext.applicationContext).also { instance = it }
+        }
+    }
 }
 
 class FeedbackController internal constructor(
     private val view: View,
     private val audioManager: AudioManager?,
     private val vibrator: Vibrator?,
+    private val voiceSpeaker: VictoryVoiceSpeaker?,
     soundEnabled: Boolean,
     hapticEnabled: Boolean
 ) {
     private val soundEngine: SoundEngine
         get() = SharedSoundEngine.instance
+
     @Volatile
     var soundEnabled: Boolean = soundEnabled
 
     @Volatile
     var hapticEnabled: Boolean = hapticEnabled
+
+    private var lastWrongVoiceAtMs: Long = 0L
 
     private fun hasExternalAudioDevice(am: AudioManager): Boolean {
         return am.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { info ->
@@ -259,16 +419,18 @@ class FeedbackController internal constructor(
                 HapticFeedbackConstants.VIRTUAL_KEY
             }
             HapticKind.TICK -> HapticFeedbackConstants.CLOCK_TICK
-            HapticKind.CONFIRM, HapticKind.VICTORY -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                HapticFeedbackConstants.CONFIRM
-            } else {
-                HapticFeedbackConstants.KEYBOARD_TAP
-            }
-            HapticKind.REJECT -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                HapticFeedbackConstants.REJECT
-            } else {
-                HapticFeedbackConstants.LONG_PRESS
-            }
+            HapticKind.CONFIRM, HapticKind.UNIT_COMPLETE, HapticKind.VICTORY ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    HapticFeedbackConstants.CONFIRM
+                } else {
+                    HapticFeedbackConstants.KEYBOARD_TAP
+                }
+            HapticKind.REJECT, HapticKind.WRONG, HapticKind.GAME_OVER ->
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    HapticFeedbackConstants.REJECT
+                } else {
+                    HapticFeedbackConstants.LONG_PRESS
+                }
         }
         view.performHapticFeedback(viewConstant)
     }
@@ -276,11 +438,12 @@ class FeedbackController internal constructor(
     private fun vibrateWithService(vib: Vibrator, kind: HapticKind) {
         when {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-                (kind == HapticKind.PICKUP || kind == HapticKind.TICK || kind == HapticKind.CONFIRM) -> {
+                (kind == HapticKind.PICKUP || kind == HapticKind.TICK ||
+                    kind == HapticKind.CONFIRM || kind == HapticKind.UNIT_COMPLETE) -> {
                 val effectId = when (kind) {
-                    HapticKind.PICKUP -> VibrationEffect.EFFECT_CLICK
+                    HapticKind.PICKUP, HapticKind.CONFIRM -> VibrationEffect.EFFECT_CLICK
                     HapticKind.TICK -> VibrationEffect.EFFECT_TICK
-                    HapticKind.CONFIRM -> VibrationEffect.EFFECT_DOUBLE_CLICK
+                    HapticKind.UNIT_COMPLETE -> VibrationEffect.EFFECT_DOUBLE_CLICK
                     else -> VibrationEffect.EFFECT_CLICK
                 }
                 vib.vibrate(VibrationEffect.createPredefined(effectId))
@@ -296,32 +459,52 @@ class FeedbackController internal constructor(
                         8L,
                         if (hasAmp) 70 else VibrationEffect.DEFAULT_AMPLITUDE
                     )
-                    HapticKind.CONFIRM -> if (hasAmp) {
+                    HapticKind.CONFIRM -> VibrationEffect.createOneShot(
+                        14L,
+                        if (hasAmp) 130 else VibrationEffect.DEFAULT_AMPLITUDE
+                    )
+                    HapticKind.UNIT_COMPLETE -> if (hasAmp) {
                         VibrationEffect.createWaveform(
-                            longArrayOf(0L, 14L, 38L, 22L),
-                            intArrayOf(0, 145, 0, 215),
+                            longArrayOf(0L, 14L, 36L, 22L),
+                            intArrayOf(0, 150, 0, 220),
                             -1
                         )
                     } else {
-                        VibrationEffect.createWaveform(longArrayOf(0L, 14L, 38L, 22L), -1)
+                        VibrationEffect.createWaveform(longArrayOf(0L, 14L, 36L, 22L), -1)
                     }
-                    HapticKind.REJECT -> if (hasAmp) {
+                    HapticKind.REJECT -> VibrationEffect.createOneShot(
+                        18L,
+                        if (hasAmp) 140 else VibrationEffect.DEFAULT_AMPLITUDE
+                    )
+                    HapticKind.WRONG -> if (hasAmp) {
                         VibrationEffect.createWaveform(
-                            longArrayOf(0L, 26L, 42L, 34L),
-                            intArrayOf(0, 195, 0, 255),
+                            longArrayOf(0L, 45L, 55L, 70L),
+                            intArrayOf(0, 230, 0, 255),
                             -1
                         )
                     } else {
-                        VibrationEffect.createWaveform(longArrayOf(0L, 26L, 42L, 34L), -1)
+                        VibrationEffect.createWaveform(longArrayOf(0L, 45L, 55L, 70L), -1)
+                    }
+                    HapticKind.GAME_OVER -> if (hasAmp) {
+                        VibrationEffect.createWaveform(
+                            longArrayOf(0L, 65L, 55L, 65L, 60L, 110L),
+                            intArrayOf(0, 240, 0, 240, 0, 255),
+                            -1
+                        )
+                    } else {
+                        VibrationEffect.createWaveform(longArrayOf(0L, 65L, 55L, 65L, 60L, 110L), -1)
                     }
                     HapticKind.VICTORY -> if (hasAmp) {
                         VibrationEffect.createWaveform(
-                            longArrayOf(0L, 16L, 40L, 22L, 45L, 32L),
-                            intArrayOf(0, 140, 0, 190, 0, 245),
+                            longArrayOf(0L, 20L, 45L, 25L, 45L, 35L, 60L, 50L),
+                            intArrayOf(0, 140, 0, 180, 0, 220, 0, 255),
                             -1
                         )
                     } else {
-                        VibrationEffect.createWaveform(longArrayOf(0L, 16L, 40L, 22L, 45L, 32L), -1)
+                        VibrationEffect.createWaveform(
+                            longArrayOf(0L, 20L, 45L, 25L, 45L, 35L, 60L, 50L),
+                            -1
+                        )
                     }
                 }
                 vib.vibrate(effect)
@@ -329,11 +512,13 @@ class FeedbackController internal constructor(
             else -> {
                 @Suppress("DEPRECATION")
                 when (kind) {
-                    HapticKind.PICKUP -> vib.vibrate(14L)
+                    HapticKind.PICKUP, HapticKind.CONFIRM -> vib.vibrate(14L)
                     HapticKind.TICK -> vib.vibrate(8L)
-                    HapticKind.CONFIRM -> vib.vibrate(longArrayOf(0L, 14L, 38L, 22L), -1)
-                    HapticKind.REJECT -> vib.vibrate(longArrayOf(0L, 26L, 42L, 34L), -1)
-                    HapticKind.VICTORY -> vib.vibrate(longArrayOf(0L, 16L, 40L, 22L, 45L, 32L), -1)
+                    HapticKind.UNIT_COMPLETE -> vib.vibrate(longArrayOf(0L, 14L, 36L, 22L), -1)
+                    HapticKind.REJECT -> vib.vibrate(18L)
+                    HapticKind.WRONG -> vib.vibrate(longArrayOf(0L, 45L, 55L, 70L), -1)
+                    HapticKind.GAME_OVER -> vib.vibrate(longArrayOf(0L, 65L, 55L, 65L, 60L, 110L), -1)
+                    HapticKind.VICTORY -> vib.vibrate(longArrayOf(0L, 20L, 45L, 25L, 45L, 35L, 60L, 50L), -1)
                 }
             }
         }
@@ -358,16 +543,34 @@ class FeedbackController internal constructor(
                     soundEngine.play(SoundClip.CORRECT)
                 }
             }
+            FeedbackEvent.UNIT_COMPLETE -> {
+                triggerHaptic(HapticKind.UNIT_COMPLETE)
+                if (canPlaySound()) {
+                    soundEngine.play(SoundClip.UNIT_COMPLETE)
+                }
+            }
             FeedbackEvent.NOTE -> {
                 triggerHaptic(HapticKind.TICK)
                 if (canPlaySound()) {
                     soundEngine.play(SoundClip.NOTE)
                 }
             }
-            FeedbackEvent.WRONG, FeedbackEvent.REJECTED -> {
+            FeedbackEvent.REJECTED -> {
                 triggerHaptic(HapticKind.REJECT)
                 if (canPlaySound()) {
                     soundEngine.play(SoundClip.REJECT)
+                }
+            }
+            FeedbackEvent.WRONG -> {
+                triggerHaptic(HapticKind.WRONG)
+                if (canPlaySound()) {
+                    soundEngine.play(SoundClip.WRONG)
+                }
+            }
+            FeedbackEvent.GAME_OVER -> {
+                triggerHaptic(HapticKind.GAME_OVER)
+                if (canPlaySound()) {
+                    soundEngine.play(SoundClip.GAME_OVER)
                 }
             }
             FeedbackEvent.VICTORY -> {
@@ -379,7 +582,49 @@ class FeedbackController internal constructor(
         }
     }
 
+    fun speakFeedbackVoice(
+        persona: VoicePersona,
+        clipId: String,
+        text: String,
+        locale: Locale,
+        delayMs: Long = 320L
+    ) {
+        if (!canPlaySound()) return
+        if (locale.language.equals("zh", ignoreCase = true)) {
+            voiceSpeaker?.playAssetDelayed("audio/voice/${persona.assetDir}/$clipId.mp3", delayMs)
+        } else {
+            voiceSpeaker?.speakDelayed(text, locale, delayMs)
+        }
+    }
+
+    fun speakWrongEncouragement(
+        persona: VoicePersona,
+        clipId: String,
+        text: String,
+        locale: Locale
+    ) {
+        if (!canPlaySound()) return
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastWrongVoiceAtMs < 2200L) return
+        lastWrongVoiceAtMs = now
+        speakFeedbackVoice(persona, clipId, text, locale, delayMs = 180L)
+    }
+
+    fun previewVoicePersona(
+        persona: VoicePersona,
+        clipId: String,
+        locale: Locale,
+        fallbackText: String
+    ) {
+        speakFeedbackVoice(persona, clipId, fallbackText, locale, delayMs = 0L)
+    }
+
+    fun stopVoice() {
+        voiceSpeaker?.stop()
+    }
+
     internal fun release() {
+        stopVoice()
         soundEngine.release()
     }
 }
@@ -403,12 +648,16 @@ fun rememberFeedbackController(
             context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
         }
     }
+    val voiceSpeaker = remember(context) {
+        SharedVoiceSpeaker.ensureInitialized(context.applicationContext)
+    }
 
-    val controller = remember(view, audioManager, vibrator) {
+    val controller = remember(view, audioManager, vibrator, voiceSpeaker) {
         FeedbackController(
             view = view,
             audioManager = audioManager,
             vibrator = vibrator,
+            voiceSpeaker = voiceSpeaker,
             soundEnabled = soundEnabled,
             hapticEnabled = hapticEnabled
         )
