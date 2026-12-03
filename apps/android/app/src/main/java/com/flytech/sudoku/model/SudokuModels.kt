@@ -84,17 +84,20 @@ enum class AppLanguage(val tag: String?, @StringRes val labelRes: Int) {
     SYSTEM(null, R.string.lang_system),
     ZH("zh", R.string.lang_zh),
     EN("en", R.string.lang_en),
-    JA("ja", R.string.lang_ja)
+    JA("ja", R.string.lang_ja),
+    KO("ko", R.string.lang_ko)
 }
 
 enum class VoicePersona(
     @StringRes val labelRes: Int,
-    val assetDir: String
+    val assetDir: String,
+    val ttsPitch: Float,
+    val ttsRate: Float
 ) {
-    DOUBAO_CANCAN(R.string.voice_doubao_cancan, "doubao_cancan"),
-    SUN_SPARK(R.string.voice_sun_spark, "sun_spark"),
-    WARM_STORYTELLER(R.string.voice_warm_storyteller, "warm_storyteller"),
-    EXPLORER_GUIDE(R.string.voice_explorer_guide, "explorer_guide")
+    DOUBAO_CANCAN(R.string.voice_doubao_cancan, "doubao_cancan", 1.12f, 1.05f),
+    SUN_SPARK(R.string.voice_sun_spark, "sun_spark", 1.22f, 1.12f),
+    WARM_STORYTELLER(R.string.voice_warm_storyteller, "warm_storyteller", 0.98f, 0.91f),
+    EXPLORER_GUIDE(R.string.voice_explorer_guide, "explorer_guide", 0.86f, 0.98f)
 }
 
 @Serializable

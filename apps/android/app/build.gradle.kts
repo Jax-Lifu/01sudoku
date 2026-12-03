@@ -29,7 +29,7 @@ android {
         versionName = "0.0.3"
 
         // Strip unused AndroidX locale tables (keep only supported languages)
-        resourceConfigurations += listOf("en", "zh", "zh-rCN", "zh-rHK", "zh-rTW", "ja")
+        resourceConfigurations += listOf("en", "zh", "zh-rCN", "zh-rHK", "zh-rTW", "ja", "ko")
     }
 
     splits {

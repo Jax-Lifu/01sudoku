@@ -21,6 +21,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.flytech.sudoku.model.AppLanguage
 import com.flytech.sudoku.model.AppThemeMode
+import com.flytech.sudoku.ui.AppLocaleOverride
+import com.flytech.sudoku.ui.LocalAppLocaleOverride
 import com.flytech.sudoku.ui.SudokuScreen
 import com.flytech.sudoku.ui.theme.SudokuTheme
 import com.flytech.sudoku.viewmodel.SudokuViewModel
@@ -74,7 +76,8 @@ class MainActivity : ComponentActivity() {
 
             CompositionLocalProvider(
                 LocalContext provides localizedContext,
-                LocalConfiguration provides localizedConfig
+                LocalConfiguration provides localizedConfig,
+                LocalAppLocaleOverride provides AppLocaleOverride(localizedContext, localizedConfig)
             ) {
                 SudokuTheme(themeMode = state.themeMode) {
                     SudokuScreen(viewModel = vm)

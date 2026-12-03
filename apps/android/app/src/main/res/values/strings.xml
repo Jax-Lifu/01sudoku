@@ -38,6 +38,7 @@
     <string name="lang_zh">简体中文</string>
     <string name="lang_en">English</string>
     <string name="lang_ja">日本語</string>
+    <string name="lang_ko">한국어</string>
 
     <!-- Game Modes -->
     <string name="mode_practice">Practice</string>
@@ -220,7 +221,7 @@
     <string name="victory_praise_1">You are awesome!</string>
     <string name="victory_praise_2">Brilliant solve!</string>
     <string name="victory_praise_3">Incredible logic!</string>
-    <string name="victory_praise_perfect">Flawless zero-mistake solve! Amazing!</string>
+    <string name="victory_praise_4">Great reasoning! Give yourself a round of applause!</string>
     <string name="victory_perfect_1">Zero mistakes! That precision was truly flawless!</string>
     <string name="victory_perfect_2">Solved without a single slip—simply extraordinary!</string>
     <string name="victory_enlightenment_1">Starter puzzle cleared! Great start, keep it going!</string>

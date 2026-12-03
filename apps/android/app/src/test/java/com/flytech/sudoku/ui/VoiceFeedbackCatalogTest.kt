@@ -1,5 +1,6 @@
 package com.flytech.sudoku.ui
 
+import com.flytech.sudoku.R
 import com.flytech.sudoku.model.DifficultyLevel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -15,6 +16,8 @@ class VoiceFeedbackCatalogTest {
             val pool = VoiceFeedbackCatalog.victoryPool(diff, isPerfect = false)
             assertEquals(7, pool.size)
             assertEquals(7, pool.map { it.clipId }.toSet().size)
+            assertTrue(pool.none { it.textRes in setOf(R.string.victory_perfect_1, R.string.victory_perfect_2) })
+            assertEquals(R.string.victory_praise_4, pool.single { it.clipId == "praise_4" }.textRes)
             pool.take(3).map { it.clipId }.toSet()
         }
         assertEquals(DifficultyLevel.entries.size, diffSpecificSets.toSet().size)

@@ -15,7 +15,7 @@ object VoiceFeedbackCatalog {
         VoiceLine("praise_1", R.string.victory_praise_1),
         VoiceLine("praise_2", R.string.victory_praise_2),
         VoiceLine("praise_3", R.string.victory_praise_3),
-        VoiceLine("praise_4", R.string.victory_praise_perfect)
+        VoiceLine("praise_4", R.string.victory_praise_4)
     )
 
     private val perfectLines = listOf(

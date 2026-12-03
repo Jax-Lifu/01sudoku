@@ -2,15 +2,20 @@ package com.flytech.sudoku.data
 
 import android.content.Context
 import com.flytech.sudoku.model.GameStats
+import com.flytech.sudoku.model.HighlightMode
 import com.flytech.sudoku.model.RecordBucket
 import com.flytech.sudoku.model.SavedGameState
 import com.flytech.sudoku.model.UserPreferences
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonObject
 
 class GameStorage(context: Context) {
     private val prefs = context.getSharedPreferences("rust_compose_sudoku_prefs", Context.MODE_PRIVATE)
     private val json = Json { ignoreUnknownKeys = true }
+    private val preferencesJson = Json(json) { encodeDefaults = true }
 
     // Call mutations on the ViewModel main thread. apply() publishes in order and writes disk asynchronously.
     fun saveGame(state: SavedGameState) {
@@ -23,12 +28,27 @@ class GameStorage(context: Context) {
     }
 
     fun savePreferences(userPrefs: UserPreferences) {
-        prefs.edit().putString(KEY_PREFS, json.encodeToString(userPrefs)).apply()
+        prefs.edit().putString(KEY_PREFS, preferencesJson.encodeToString(userPrefs)).apply()
     }
 
     fun loadPreferences(): UserPreferences {
         val raw = prefs.getString(KEY_PREFS, null) ?: return UserPreferences()
-        return runCatching { json.decodeFromString<UserPreferences>(raw) }.getOrDefault(UserPreferences())
+        return runCatching {
+            val fields = preferencesJson.parseToJsonElement(raw).jsonObject
+            val decoded = preferencesJson.decodeFromJsonElement<UserPreferences>(fields)
+            if ("highlightModeName" in fields && "oneTapFinishEnabled" in fields) return decoded
+
+            // Both earlier writers omitted defaults. These fields/values could only be
+            // emitted by 0.0.3. Ambiguous records retain the 0.0.2 defaults on upgrade.
+            val usesNewDefaults = "voicePersonaName" in fields ||
+                fields["highlightModeName"] == JsonPrimitive(HighlightMode.MIXED.name) ||
+                fields["oneTapFinishEnabled"] == JsonPrimitive(true)
+            val migrated = if (usesNewDefaults) decoded else decoded.copy(
+                highlightModeName = if ("highlightModeName" in fields) decoded.highlightModeName else HighlightMode.MIXED.name,
+                oneTapFinishEnabled = if ("oneTapFinishEnabled" in fields) decoded.oneTapFinishEnabled else true
+            )
+            migrated.also(::savePreferences)
+        }.getOrDefault(UserPreferences())
     }
 
     fun loadStats(): GameStats {

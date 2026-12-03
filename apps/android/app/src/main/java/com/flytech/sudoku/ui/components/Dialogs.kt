@@ -1,5 +1,9 @@
 package com.flytech.sudoku.ui.components
 
+import android.os.Build
+import android.view.Gravity
+import android.view.WindowManager
+import androidx.core.view.WindowCompat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -10,14 +14,18 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -49,6 +57,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +70,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -70,6 +81,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import com.flytech.sudoku.R
 import com.flytech.sudoku.model.AppLanguage
 import com.flytech.sudoku.model.AppThemeMode
@@ -79,6 +91,7 @@ import com.flytech.sudoku.model.GameStats
 import com.flytech.sudoku.model.HighlightMode
 import com.flytech.sudoku.model.SudokuRules
 import com.flytech.sudoku.model.VoicePersona
+import com.flytech.sudoku.ui.WithAppLocale
 import java.util.Calendar
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,49 +111,82 @@ private fun AdaptiveModalSheet(
                 decorFitsSystemWindows = false
             )
         ) {
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .safeDrawingPadding()
-                    .padding(horizontal = 20.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                val isCompactHeight = maxHeight < 420.dp
-                val padH = if (isCompactHeight) 16.dp else 20.dp
-                val padV = if (isCompactHeight) 10.dp else 16.dp
-                val dialogWidth = maxWidth.coerceAtMost(920.dp)
-                val innerMaxHeight = (maxHeight - padV * 2).coerceAtLeast(220.dp)
-
-                Box(
+            val dialogWindow = (LocalView.current.parent as? DialogWindowProvider)?.window
+            SideEffect {
+                dialogWindow?.let { w ->
+                    WindowCompat.setDecorFitsSystemWindows(w, false)
+                    w.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN)
+                    w.setLayout(
+                        WindowManager.LayoutParams.MATCH_PARENT,
+                        WindowManager.LayoutParams.MATCH_PARENT
+                    )
+                    w.setGravity(Gravity.CENTER)
+                    w.attributes = w.attributes.apply {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            fitInsetsTypes = 0
+                            layoutInDisplayCutoutMode =
+                                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                            layoutInDisplayCutoutMode =
+                                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                        }
+                    }
+                }
+            }
+            WithAppLocale {
+                val layoutDir = LocalLayoutDirection.current
+                val safeInsets = WindowInsets.safeDrawing.asPaddingValues()
+                val symmetricH = maxOf(
+                    safeInsets.calculateStartPadding(layoutDir),
+                    safeInsets.calculateEndPadding(layoutDir)
+                ) + 16.dp
+                val symmetricV = maxOf(
+                    safeInsets.calculateTopPadding(),
+                    safeInsets.calculateBottomPadding()
+                ) + 8.dp
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxSize()
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = onDismiss
-                        )
-                )
-
-                Surface(
-                    modifier = Modifier
-                        .width(dialogWidth)
-                        .heightIn(max = maxHeight)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            onClick = {}
-                        ),
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    tonalElevation = 6.dp,
-                    shadowElevation = 12.dp
+                        .padding(horizontal = symmetricH, vertical = symmetricV),
+                    contentAlignment = Alignment.Center
                 ) {
+                    val isCompactHeight = maxHeight < 420.dp
+                    val padH = if (isCompactHeight) 16.dp else 20.dp
+                    val padV = if (isCompactHeight) 10.dp else 16.dp
+                    val dialogWidth = maxWidth.coerceAtMost(760.dp)
+                    val innerMaxHeight = (maxHeight - padV * 2).coerceAtLeast(220.dp)
+
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = padH, vertical = padV)
+                            .fillMaxSize()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = onDismiss
+                            )
+                    )
+
+                    Surface(
+                        modifier = Modifier
+                            .width(dialogWidth)
+                            .heightIn(max = maxHeight)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = {}
+                            ),
+                        shape = RoundedCornerShape(24.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        tonalElevation = 6.dp,
+                        shadowElevation = 12.dp
                     ) {
-                        content(true, isCompactHeight, innerMaxHeight)
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = padH, vertical = padV)
+                        ) {
+                            content(true, isCompactHeight, innerMaxHeight)
+                        }
                     }
                 }
             }
@@ -152,14 +198,16 @@ private fun AdaptiveModalSheet(
             sheetState = sheetState,
             containerColor = MaterialTheme.colorScheme.surface
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 24.dp)
-            ) {
-                content(false, false, Dp.Unspecified)
+            WithAppLocale {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 20.dp)
+                        .padding(bottom = 24.dp)
+                ) {
+                    content(false, false, Dp.Unspecified)
+                }
             }
         }
     }
@@ -775,9 +823,7 @@ fun PlayHubDialog(
         }
 
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(sectionGap)
         ) {
             SheetHeader(
@@ -786,81 +832,89 @@ fun PlayHubDialog(
                 compact = isCompactHeight
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(sectionGap)
             ) {
-                OptionPill(
-                    label = stringResource(R.string.play_hub_tab_free),
-                    selected = activeTab == PlayHubTab.FREE_PLAY,
-                    onClick = { activeTab = PlayHubTab.FREE_PLAY },
-                    modifier = Modifier.weight(1f),
-                    height = pillHeight
-                )
-                OptionPill(
-                    label = stringResource(R.string.play_hub_tab_daily),
-                    selected = activeTab == PlayHubTab.DAILY,
-                    onClick = { activeTab = PlayHubTab.DAILY },
-                    modifier = Modifier.weight(1f),
-                    height = pillHeight
-                )
-            }
-
-            if (activeTab == PlayHubTab.FREE_PLAY) {
-                if (isLandscape) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(if (isCompactHeight) 14.dp else 20.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(0.95f),
-                            verticalArrangement = Arrangement.spacedBy(sectionGap)
-                        ) {
-                            QuickActionsBlock()
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                            ModeSelectorBlock()
-                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                            SizeSelectorBlock()
-                        }
-                        Column(
-                            modifier = Modifier.weight(1.05f),
-                            verticalArrangement = Arrangement.spacedBy(sectionGap)
-                        ) {
-                            DifficultyGridBlock()
-                            StartFreeButton()
-                        }
-                    }
-                } else {
-                    QuickActionsBlock()
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                    ModeSelectorBlock()
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                    SizeSelectorBlock()
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
-                    DifficultyGridBlock()
-                    StartFreeButton()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OptionPill(
+                        label = stringResource(R.string.play_hub_tab_free),
+                        selected = activeTab == PlayHubTab.FREE_PLAY,
+                        onClick = { activeTab = PlayHubTab.FREE_PLAY },
+                        modifier = Modifier.weight(1f),
+                        height = pillHeight
+                    )
+                    OptionPill(
+                        label = stringResource(R.string.play_hub_tab_daily),
+                        selected = activeTab == PlayHubTab.DAILY,
+                        onClick = { activeTab = PlayHubTab.DAILY },
+                        modifier = Modifier.weight(1f),
+                        height = pillHeight
+                    )
                 }
-            } else {
-                if (isLandscape) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(if (isCompactHeight) 14.dp else 20.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        CalendarCard(modifier = Modifier.weight(1.15f))
-                        Column(
-                            modifier = Modifier.weight(0.85f),
-                            verticalArrangement = Arrangement.spacedBy(sectionGap)
+
+                if (activeTab == PlayHubTab.FREE_PLAY) {
+                    if (isLandscape) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(if (isCompactHeight) 14.dp else 20.dp),
+                            verticalAlignment = Alignment.Top
                         ) {
-                            OfficialDailyInfoCard()
-                            StartDailyButton()
+                            Column(
+                                modifier = Modifier.weight(0.95f),
+                                verticalArrangement = Arrangement.spacedBy(sectionGap)
+                            ) {
+                                QuickActionsBlock()
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                                ModeSelectorBlock()
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                                SizeSelectorBlock()
+                            }
+                            Column(
+                                modifier = Modifier.weight(1.05f),
+                                verticalArrangement = Arrangement.spacedBy(sectionGap)
+                            ) {
+                                DifficultyGridBlock()
+                                StartFreeButton()
+                            }
                         }
+                    } else {
+                        QuickActionsBlock()
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                        ModeSelectorBlock()
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                        SizeSelectorBlock()
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                        DifficultyGridBlock()
+                        StartFreeButton()
                     }
                 } else {
-                    CalendarCard(modifier = Modifier.fillMaxWidth())
-                    OfficialDailyInfoCard()
-                    StartDailyButton()
+                    if (isLandscape) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(if (isCompactHeight) 14.dp else 20.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CalendarCard(modifier = Modifier.weight(1.15f))
+                            Column(
+                                modifier = Modifier.weight(0.85f),
+                                verticalArrangement = Arrangement.spacedBy(sectionGap)
+                            ) {
+                                OfficialDailyInfoCard()
+                                StartDailyButton()
+                            }
+                        }
+                    } else {
+                        CalendarCard(modifier = Modifier.fillMaxWidth())
+                        OfficialDailyInfoCard()
+                        StartDailyButton()
+                    }
                 }
             }
         }
@@ -1015,6 +1069,9 @@ fun SettingsDialog(
                                     height = pillHeight
                                 )
                             }
+                            if (rowLangs.size == 1) {
+                                Spacer(modifier = Modifier.weight(1f))
+                            }
                         }
                     }
                 }
@@ -1072,28 +1129,31 @@ fun SettingsDialog(
                     onCheckedChange = onSoundChange
                 )
 
-                Column(
-                    modifier = Modifier.alpha(if (soundEnabled) 1f else 0.55f),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_voice_persona),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    VoicePersona.entries.chunked(2).forEach { rowPersonas ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            rowPersonas.forEach { persona ->
-                                OptionPill(
-                                    label = stringResource(persona.labelRes),
-                                    selected = voicePersona == persona,
-                                    onClick = { onVoicePersonaChange(persona) },
-                                    modifier = Modifier.weight(1f),
-                                    height = pillHeight
-                                )
+                val isChineseUi = LocalConfiguration.current.locales[0].language.equals("zh", ignoreCase = true)
+                if (isChineseUi) {
+                    Column(
+                        modifier = Modifier.alpha(if (soundEnabled) 1f else 0.55f),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.settings_voice_persona),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        VoicePersona.entries.chunked(2).forEach { rowPersonas ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                rowPersonas.forEach { persona ->
+                                    OptionPill(
+                                        label = stringResource(persona.labelRes),
+                                        selected = voicePersona == persona,
+                                        onClick = { onVoicePersonaChange(persona) },
+                                        modifier = Modifier.weight(1f),
+                                        height = pillHeight
+                                    )
+                                }
                             }
                         }
                     }
@@ -1116,9 +1176,7 @@ fun SettingsDialog(
         }
 
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(gap)
         ) {
             SheetHeader(
@@ -1127,18 +1185,26 @@ fun SettingsDialog(
                 compact = isCompactHeight
             )
 
-            if (isLandscape) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(if (isCompactHeight) 14.dp else 20.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Box(modifier = Modifier.weight(1f)) { PickerSectionsBlock() }
-                    Box(modifier = Modifier.weight(1f)) { SwitchesBlock() }
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(gap)
+            ) {
+                if (isLandscape) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(if (isCompactHeight) 14.dp else 20.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        Box(modifier = Modifier.weight(1f)) { PickerSectionsBlock() }
+                        Box(modifier = Modifier.weight(1f)) { SwitchesBlock() }
+                    }
+                } else {
+                    PickerSectionsBlock()
+                    SwitchesBlock()
                 }
-            } else {
-                PickerSectionsBlock()
-                SwitchesBlock()
             }
         }
     }
@@ -1298,11 +1364,7 @@ fun StatsDialog(
         }
 
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(
-                    if (isLandscape) Modifier else Modifier.verticalScroll(rememberScrollState())
-                ),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 8.dp else 12.dp)
         ) {
             SheetHeader(
@@ -1330,8 +1392,16 @@ fun StatsDialog(
                     }
                 }
             } else {
-                SummaryCard(modifier = Modifier.fillMaxWidth())
-                BucketListBlock(modifier = Modifier.fillMaxWidth())
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f, fill = false)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    SummaryCard(modifier = Modifier.fillMaxWidth())
+                    BucketListBlock(modifier = Modifier.fillMaxWidth())
+                }
             }
         }
     }
@@ -1349,81 +1419,91 @@ fun VictoryDialog(
     onChangeMode: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val resolvedPraise = praiseText.ifBlank { stringResource(R.string.victory_praise_1) }
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Celebration,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(28.dp)
-                )
+            WithAppLocale {
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primaryContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Celebration,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(28.dp)
+                    )
+                }
             }
         },
         title = {
-            Text(
-                text = stringResource(R.string.victory_title),
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
+            WithAppLocale {
                 Text(
-                    text = resolvedPraise,
-                    style = MaterialTheme.typography.titleMedium,
+                    text = stringResource(R.string.victory_title),
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    stringResource(
-                        R.string.victory_summary,
-                        size,
-                        stringResource(difficulty.labelRes)
+            }
+        },
+        text = {
+            WithAppLocale {
+                val resolvedPraise = praiseText.ifBlank { stringResource(R.string.victory_praise_1) }
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = resolvedPraise,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
                     )
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    stringResource(R.string.victory_time, formatDuration(elapsedSeconds)),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
-                )
-                Text(
-                    stringResource(R.string.victory_mistakes, mistakes),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
-                )
-                Text(
-                    stringResource(R.string.victory_hints, hintsUsed),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
-                )
+                    Spacer(modifier = Modifier.height(2.dp))
+                    Text(
+                        stringResource(
+                            R.string.victory_summary,
+                            size,
+                            stringResource(difficulty.labelRes)
+                        )
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        stringResource(R.string.victory_time, formatDuration(elapsedSeconds)),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
+                    )
+                    Text(
+                        stringResource(R.string.victory_mistakes, mistakes),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
+                    )
+                    Text(
+                        stringResource(R.string.victory_hints, hintsUsed),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
+                    )
+                }
             }
         },
         confirmButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onChangeMode) {
-                    Text(stringResource(R.string.action_change_mode))
-                }
-                Button(onClick = onNextPuzzle) {
-                    Text(stringResource(R.string.action_next_puzzle))
+            WithAppLocale {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onChangeMode) {
+                        Text(stringResource(R.string.action_change_mode))
+                    }
+                    Button(onClick = onNextPuzzle) {
+                        Text(stringResource(R.string.action_next_puzzle))
+                    }
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.victory_view_board)) }
+            WithAppLocale {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.victory_view_board)) }
+            }
         }
     )
 }
@@ -1442,56 +1522,64 @@ fun GameOverDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
-            Text(
-                text = stringResource(R.string.game_over_title),
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.error
-            )
-        },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(stringResource(R.string.game_over_message))
-                if (encourageText.isNotBlank()) {
-                    Text(
-                        text = encourageText,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-                if (isDaily) {
-                    Text(
-                        text = stringResource(R.string.game_over_daily_forfeit_note),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(modifier = Modifier.height(4.dp))
+            WithAppLocale {
                 Text(
-                    stringResource(R.string.victory_time, formatDuration(elapsedSeconds)),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
-                )
-                Text(
-                    text = "${stringResource(R.string.victory_mistakes, mistakes)} / $maxMistakes",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
+                    text = stringResource(R.string.game_over_title),
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.error
                 )
             }
         },
-        confirmButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = onContinuePractice) {
-                    Text(stringResource(R.string.game_over_continue_practice))
+        text = {
+            WithAppLocale {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(stringResource(R.string.game_over_message))
+                    if (encourageText.isNotBlank()) {
+                        Text(
+                            text = encourageText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    if (isDaily) {
+                        Text(
+                            text = stringResource(R.string.game_over_daily_forfeit_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        stringResource(R.string.victory_time, formatDuration(elapsedSeconds)),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
+                    )
+                    Text(
+                        text = "${stringResource(R.string.victory_mistakes, mistakes)} / $maxMistakes",
+                        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum")
+                    )
                 }
-                Button(onClick = onRestart) {
-                    Text(stringResource(R.string.action_restart_puzzle))
+            }
+        },
+        confirmButton = {
+            WithAppLocale {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = onContinuePractice) {
+                        Text(stringResource(R.string.game_over_continue_practice))
+                    }
+                    Button(onClick = onRestart) {
+                        Text(stringResource(R.string.action_restart_puzzle))
+                    }
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.victory_view_board)) }
+            WithAppLocale {
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.victory_view_board)) }
+            }
         }
     )
 }

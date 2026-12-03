@@ -38,6 +38,7 @@
     <string name="lang_zh">简体中文</string>
     <string name="lang_en">English</string>
     <string name="lang_ja">日本語</string>
+    <string name="lang_ko">한국어</string>
 
     <!-- Game Modes -->
     <string name="mode_practice">練習モード</string>
@@ -220,7 +221,7 @@
     <string name="victory_praise_1">すごい！お見事です！</string>
     <string name="victory_praise_2">素晴らしい推理でした！</string>
     <string name="victory_praise_3">完璧なロジックです！</string>
-    <string name="victory_praise_perfect">ノーミスクリア！本当にすごい！</string>
+    <string name="victory_praise_4">見事な推理だったね！拍手！</string>
     <string name="victory_perfect_1">ミスゼロの完璧クリア！正確さが光っています！</string>
     <string name="victory_perfect_2">一度も間違えずに解けましたね！お見事です！</string>
     <string name="victory_enlightenment_1">入門ステージクリア！いいスタートですね！</string>

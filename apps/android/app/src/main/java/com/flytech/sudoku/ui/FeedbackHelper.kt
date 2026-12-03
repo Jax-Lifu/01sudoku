@@ -15,6 +15,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.runtime.Composable
@@ -22,6 +23,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.flytech.sudoku.model.VoicePersona
 import com.flytech.sudoku.viewmodel.FeedbackEvent
 import java.util.Locale
@@ -251,62 +253,67 @@ private class SoundEngine {
     }
 }
 
+internal fun selectInstalledVoice(voices: Set<Voice>, locale: Locale, persona: VoicePersona): Voice? {
+    val available = voices.filter {
+        it.locale.language == locale.language && !it.isNetworkConnectionRequired &&
+            TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty()
+    }
+    val regional = available.filter { it.locale.country == locale.country }
+    val choices = regional.ifEmpty { available }.sortedBy { it.name }
+    return if (choices.isEmpty()) null else choices[persona.ordinal % choices.size]
+}
+
 internal class VictoryVoiceSpeaker(private val appContext: Context) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var pendingSpeak: Runnable? = null
     private var mediaPlayer: MediaPlayer? = null
 
-    @Volatile
+    private data class SpeechRequest(val text: String, val locale: Locale, val persona: VoicePersona)
     private var ready = false
-
     private var tts: TextToSpeech? = null
-    private var pendingTtsAfterInit: Pair<String, Locale>? = null
+    private var pendingTtsAfterInit: SpeechRequest? = null
 
-    private fun ensureTtsAndSpeak(text: String, locale: Locale) {
-        val currentTts = tts
-        if (currentTts == null) {
-            pendingTtsAfterInit = text to locale
-            runCatching {
-                tts = TextToSpeech(appContext) { status ->
-                    ready = status == TextToSpeech.SUCCESS
-                    if (ready) {
-                        runCatching {
-                            val attrs = AudioAttributes.Builder()
-                                .setUsage(AudioAttributes.USAGE_GAME)
-                                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                                .build()
-                            tts?.setAudioAttributes(attrs)
-                            tts?.setPitch(1.08f)
-                            tts?.setSpeechRate(1.05f)
-                        }
-                        pendingTtsAfterInit?.let { (queuedText, queuedLocale) ->
-                            pendingTtsAfterInit = null
-                            speakWithReadyTts(queuedText, queuedLocale)
-                        }
-                    } else {
-                        pendingTtsAfterInit = null
-                    }
-                }
-            }.onFailure {
-                pendingTtsAfterInit = null
-            }
+    private fun ensureTtsAndSpeak(request: SpeechRequest) {
+        if (ready) {
+            speakWithReadyTts(request)
             return
         }
-        if (ready) {
-            speakWithReadyTts(text, locale)
-        } else {
-            pendingTtsAfterInit = text to locale
-        }
+        pendingTtsAfterInit = request
+        if (tts != null) return
+        tts = runCatching {
+            TextToSpeech(appContext) { status ->
+                mainHandler.post { onTtsInitialized(status) }
+            }
+        }.onFailure { pendingTtsAfterInit = null }.getOrNull()
     }
 
-    private fun speakWithReadyTts(text: String, locale: Locale) {
+    private fun onTtsInitialized(status: Int) {
+        val queued = pendingTtsAfterInit
+        pendingTtsAfterInit = null
+        ready = status == TextToSpeech.SUCCESS
+        if (!ready) {
+            tts?.shutdown()
+            tts = null
+            return
+        }
+        tts?.setAudioAttributes(
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                .build()
+        )
+        queued?.let(::speakWithReadyTts)
+    }
+
+    private fun speakWithReadyTts(request: SpeechRequest) {
         val engine = tts ?: return
+        val (text, locale, persona) = request
         runCatching {
-            val langStatus = engine.isLanguageAvailable(locale)
-            if (langStatus >= TextToSpeech.LANG_AVAILABLE) {
-                engine.language = locale
-            }
-            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "sudoku_victory_praise")
+            if (engine.setLanguage(locale) < TextToSpeech.LANG_AVAILABLE) return
+            selectInstalledVoice(engine.voices.orEmpty(), locale, persona)?.let { engine.voice = it }
+            engine.setPitch(persona.ttsPitch)
+            engine.setSpeechRate(persona.ttsRate)
+            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "sudoku_feedback")
         }
     }
 
@@ -318,7 +325,8 @@ internal class VictoryVoiceSpeaker(private val appContext: Context) {
                     .setUsage(AudioAttributes.USAGE_GAME)
                     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                     .build()
-                val player = MediaPlayer().apply {
+                MediaPlayer().apply {
+                    mediaPlayer = this
                     setAudioAttributes(attrs)
                     appContext.assets.openFd(assetPath).use { afd ->
                         setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
@@ -332,10 +340,11 @@ internal class VictoryVoiceSpeaker(private val appContext: Context) {
                         if (mediaPlayer === mp) mediaPlayer = null
                         true
                     }
+                    setOnPreparedListener { mp ->
+                        if (mediaPlayer === mp) mp.start()
+                    }
+                    prepareAsync()
                 }
-                mediaPlayer = player
-                player.prepare()
-                player.start()
             }.onFailure {
                 runCatching { mediaPlayer?.release() }
                 mediaPlayer = null
@@ -345,11 +354,11 @@ internal class VictoryVoiceSpeaker(private val appContext: Context) {
         mainHandler.postDelayed(task, delayMs)
     }
 
-    fun speakDelayed(text: String, locale: Locale, delayMs: Long = 320L) {
+    fun speakDelayed(text: String, locale: Locale, persona: VoicePersona, delayMs: Long) {
         if (text.isBlank()) return
         stop()
         val task = Runnable {
-            ensureTtsAndSpeak(text, locale)
+            ensureTtsAndSpeak(SpeechRequest(text, locale, persona))
         }
         pendingSpeak = task
         mainHandler.postDelayed(task, delayMs)
@@ -359,12 +368,7 @@ internal class VictoryVoiceSpeaker(private val appContext: Context) {
         pendingSpeak?.let { mainHandler.removeCallbacks(it) }
         pendingSpeak = null
         pendingTtsAfterInit = null
-        runCatching {
-            mediaPlayer?.let { mp ->
-                if (mp.isPlaying) mp.stop()
-                mp.release()
-            }
-        }
+        runCatching { mediaPlayer?.release() }
         mediaPlayer = null
         runCatching { tts?.stop() }
     }
@@ -398,6 +402,10 @@ class FeedbackController internal constructor(
 
     @Volatile
     var soundEnabled: Boolean = soundEnabled
+        set(value) {
+            if (field && !value) stopVoice()
+            field = value
+        }
 
     @Volatile
     var hapticEnabled: Boolean = hapticEnabled
@@ -613,10 +621,17 @@ class FeedbackController internal constructor(
         delayMs: Long = 320L
     ) {
         if (!canPlaySound()) return
-        if (locale.language.equals("zh", ignoreCase = true)) {
-            voiceSpeaker?.playAssetDelayed("audio/voice/${persona.assetDir}/$clipId.webm", delayMs)
+        val voiceDir = when (locale.language.lowercase(Locale.ROOT)) {
+            "zh" -> persona.assetDir
+            "en" -> "en"
+            "ja" -> "ja"
+            "ko" -> "ko"
+            else -> null
+        }
+        if (voiceDir != null) {
+            voiceSpeaker?.playAssetDelayed("audio/voice/$voiceDir/$clipId.webm", delayMs)
         } else {
-            voiceSpeaker?.speakDelayed(text, locale, delayMs)
+            voiceSpeaker?.speakDelayed(text, locale, persona, delayMs)
         }
     }
 
@@ -681,12 +696,15 @@ fun rememberFeedbackController(
             audioManager = audioManager,
             vibrator = vibrator,
             voiceSpeaker = voiceSpeaker,
-            soundEnabled = soundEnabled,
+            soundEnabled = false,
             hapticEnabled = hapticEnabled
         )
     }
-    SideEffect {
+    LifecycleStartEffect(controller, soundEnabled) {
         controller.soundEnabled = soundEnabled
+        onStopOrDispose { controller.soundEnabled = false }
+    }
+    SideEffect {
         controller.hapticEnabled = hapticEnabled
     }
     return controller

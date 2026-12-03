@@ -138,8 +138,10 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
     var errorIsGameOver by remember { mutableStateOf(false) }
     var screenShakeOffsetPx by remember { mutableFloatStateOf(0f) }
     var victoryCelebrationKey by remember { mutableLongStateOf(0L) }
-    var victoryPraiseText by remember { mutableStateOf("") }
-    var gameOverEncourageText by remember { mutableStateOf("") }
+    var victoryPraiseRes by remember { mutableStateOf<Int?>(null) }
+    var gameOverEncourageRes by remember { mutableStateOf<Int?>(null) }
+    val victoryPraiseText = victoryPraiseRes?.let { stringResource(it) }.orEmpty()
+    val gameOverEncourageText = gameOverEncourageRes?.let { stringResource(it) }.orEmpty()
     val voicePicker = viewModel.voicePicker
     val latestContext by rememberUpdatedState(localizedContext)
     val latestState by rememberUpdatedState(state)
@@ -169,7 +171,7 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
                     errorFeedbackKey++
                     val line = voicePicker.next("gameover", VoiceFeedbackCatalog.gameOverPool())
                     val encourage = ctx.getString(line.textRes)
-                    gameOverEncourageText = encourage
+                    gameOverEncourageRes = line.textRes
                     feedback.speakFeedbackVoice(
                         persona = current.voicePersona,
                         clipId = line.clipId,
@@ -186,7 +188,7 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
                         pool = VoiceFeedbackCatalog.victoryPool(current.difficulty, isPerfect)
                     )
                     val praise = ctx.getString(line.textRes)
-                    victoryPraiseText = praise
+                    victoryPraiseRes = line.textRes
                     victoryCelebrationKey++
                     feedback.speakFeedbackVoice(
                         persona = current.voicePersona,
@@ -219,7 +221,8 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
     }
     LaunchedEffect(state.seed) {
         victoryCelebrationKey = 0L
-        gameOverEncourageText = ""
+        victoryPraiseRes = null
+        gameOverEncourageRes = null
         feedback.stopVoice()
     }
     var prevSolved by remember { mutableStateOf(state.isSolved) }
@@ -227,10 +230,11 @@ fun SudokuScreen(viewModel: SudokuViewModel) {
     LaunchedEffect(state.isSolved, state.isGameOver) {
         if (!state.isSolved) {
             victoryCelebrationKey = 0L
+            victoryPraiseRes = null
             if (prevSolved) feedback.stopVoice()
         }
         if (!state.isGameOver) {
-            gameOverEncourageText = ""
+            gameOverEncourageRes = null
             if (prevGameOver) feedback.stopVoice()
         }
         prevSolved = state.isSolved

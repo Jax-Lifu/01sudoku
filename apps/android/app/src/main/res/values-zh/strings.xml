@@ -38,6 +38,7 @@
     <string name="lang_zh">简体中文</string>
     <string name="lang_en">English</string>
     <string name="lang_ja">日本語</string>
+    <string name="lang_ko">한국어</string>
 
     <!-- Game Modes -->
     <string name="mode_practice">练习模式</string>
@@ -220,7 +221,7 @@
     <string name="victory_praise_1">哇塞！太厉害啦，给你的聪明才智点个大大的赞！</string>
     <string name="victory_praise_2">太棒啦！答得又快又准，你简直是个数学小天才！</string>
     <string name="victory_praise_3">哈哈，完全正确！这道题可难不倒你呢！</string>
-    <string name="victory_praise_perfect">太赞啦！思路非常清晰，为你鼓掌！</string>
+    <string name="victory_praise_4">太赞啦！思路非常清晰，为你鼓掌！</string>
     <string name="victory_perfect_1">零失误完美通关！这精准度简直无可挑剔！</string>
     <string name="victory_perfect_2">一次都没错就解出来了，太神啦，为你鼓掌！</string>
     <string name="victory_enlightenment_1">启蒙关顺利通过啦！起步超稳，继续加油哦！</string>

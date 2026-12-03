@@ -10,10 +10,12 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.flytech.sudoku.data.GameStorage
 import com.flytech.sudoku.model.DifficultyLevel
 import com.flytech.sudoku.model.GameMode
+import com.flytech.sudoku.model.HighlightMode
 import com.flytech.sudoku.model.InputMode
 import com.flytech.sudoku.model.SavedGameState
 import com.flytech.sudoku.model.TeachingAction
 import com.flytech.sudoku.model.UserPreferences
+import com.flytech.sudoku.model.VoicePersona
 import com.flytech.sudoku.viewmodel.FeedbackEvent
 import com.flytech.sudoku.viewmodel.SudokuUiState
 import com.flytech.sudoku.viewmodel.SudokuViewModel
@@ -71,6 +73,124 @@ class GameLifecycleTest {
             givens = values, values = values, notes = List(16) { 0 }, solution = solution,
             rating = 2, elapsedSeconds = 0, mistakes = 0
         )
+    }
+
+    private fun twoEmptyCellsWithNotes(): SavedGameState {
+        val base = almostSolved()
+        val values = base.values.toMutableList().apply { this[1] = 0 }
+        val notes = base.notes.toMutableList().apply { this[0] = 0b0011 }
+        return base.copy(givens = values, values = values, notes = notes)
+    }
+
+    @Test fun clearedMistakeStaysOutOfUndoRedoAndSave() {
+        val base = twoEmptyCellsWithNotes()
+        launch(base)
+        onMain {
+            vm.onCellClicked(0)
+            vm.onDigitClicked(4)
+            assertEquals(4, vm.uiState.value.values[0])
+            vm.onCellClicked(1)
+            vm.toggleNotesMode()
+            vm.onDigitClicked(2)
+            val saved = storage.loadGame()!!
+            assertEquals(base.values, saved.values)
+            assertTrue(saved.undoHistory.all { it.values[0] == 0 })
+        }
+        awaitState { it.values[0] == 0 }
+        onMain {
+            vm.onUndoClicked()
+            assertEquals(base.values, vm.uiState.value.values)
+            assertEquals(base.notes, vm.uiState.value.notes)
+            vm.onRedoClicked()
+            assertEquals(base.values, vm.uiState.value.values)
+            assertEquals(0b0010, vm.uiState.value.notes[1])
+            assertEquals(1, vm.uiState.value.mistakes)
+        }
+    }
+
+    @Test fun undoDuringMistakeCannotRedoTemporaryDigit() {
+        val base = twoEmptyCellsWithNotes()
+        launch(base)
+        onMain {
+            vm.onCellClicked(0)
+            vm.onDigitClicked(4)
+            vm.onCellClicked(1)
+            vm.toggleNotesMode()
+            vm.onDigitClicked(2)
+            vm.onUndoClicked()
+            assertEquals(base.values, vm.uiState.value.values)
+            vm.onRedoClicked()
+            assertEquals(base.values, vm.uiState.value.values)
+            assertEquals(0b0010, vm.uiState.value.notes[1])
+        }
+    }
+
+    @Test fun repeatedMistakesAndRejectedNotePreserveNotesAndClearOnTime() {
+        val base = twoEmptyCellsWithNotes()
+        launch(base)
+        onMain {
+            vm.onCellClicked(0)
+            vm.onDigitClicked(3)
+            vm.onDigitClicked(4)
+            vm.toggleNotesMode()
+            vm.onDigitClicked(2)
+            assertEquals(4, vm.uiState.value.values[0])
+        }
+        val cleared = awaitState { it.values[0] == 0 }
+        assertEquals(base.notes, cleared.notes)
+        assertEquals(2, cleared.mistakes)
+        assertFalse(cleared.canUndo)
+    }
+
+    @Test fun clearingMistakePreservesPeerEliminationsWhenBackgrounded() {
+        launch(twoEmptyCellsWithNotes())
+        onMain {
+            vm.onCellClicked(0)
+            vm.onDigitClicked(4)
+            vm.onCellClicked(1)
+            vm.onDigitClicked(2)
+            vm.onAppBackgrounded()
+            val saved = storage.loadGame()!!
+            assertEquals(0, saved.values[0])
+            assertEquals(1, saved.notes[0])
+            assertEquals(2, saved.values[1])
+        }
+    }
+
+    @Test fun correctingOneOfTwoPendingMistakesKeepsTheConfirmedCell() {
+        launch(twoEmptyCellsWithNotes())
+        onMain {
+            vm.onCellClicked(0)
+            vm.onDigitClicked(4)
+            vm.onCellClicked(1)
+            vm.onDigitClicked(3)
+            vm.onDigitClicked(2)
+        }
+        val cleared = awaitState { it.values[0] == 0 }
+        assertEquals(2, cleared.values[1])
+        assertEquals(1, cleared.notes[0])
+        assertEquals(2, cleared.mistakes)
+        assertFalse(cleared.canUndo)
+    }
+
+    @Test fun preferencesDistinguishFreshInstallAndLegacyOmittedDefaults() {
+        val fresh = UserPreferences()
+        assertEquals(fresh, storage.loadPreferences())
+        val rawPrefs = context.getSharedPreferences(prefsName, Context.MODE_PRIVATE)
+        rawPrefs.edit().putString("user_prefs_v1", """{"soundEnabled":false}""").apply()
+        val old = storage.loadPreferences()
+        assertEquals(HighlightMode.MIXED.name, old.highlightModeName)
+        assertTrue(old.oneTapFinishEnabled)
+        assertFalse(old.soundEnabled)
+        assertEquals(old, storage.loadPreferences())
+        storage.savePreferences(fresh)
+        assertEquals(fresh, storage.loadPreferences())
+
+        rawPrefs.edit().putString("user_prefs_v1", """{"voicePersonaName":"SUN_SPARK"}""").apply()
+        assertEquals(fresh.copy(voicePersonaName = VoicePersona.SUN_SPARK.name), storage.loadPreferences())
+        rawPrefs.edit().putString("user_prefs_v1", """{"oneTapFinishEnabled":false}""").apply()
+        assertEquals(HighlightMode.MIXED.name, storage.loadPreferences().highlightModeName)
+        assertFalse(storage.loadPreferences().oneTapFinishEnabled)
     }
 
     @Test fun hintSurvivesUndoAndRelaunchAndPausedApplyCannotFinish() {
